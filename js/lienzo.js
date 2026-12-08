@@ -29,6 +29,7 @@ function worldRect(el) {
     y: (r.top - view.y) / view.k,
     w: r.width / view.k,
     h: r.height / view.k,
+    el,
   };
 }
 
@@ -39,13 +40,32 @@ function svgEl(tag, attrs, parent = world) {
   return el;
 }
 
+/* Grupo de un conector. Guarda los elementos que une (palabras o bloques),
+   para destacarlos al hacer clic. */
+function nuevoConector(...extremos) {
+  const g = svgEl("g", { class: "conector" });
+  g._extremos = extremos.filter(Boolean);
+  return g;
+}
+
+/* Recuadro alrededor de una palabra (r = worldRect). Dentro de una tarjeta
+   (fondo blanco) va en negro; sobre el fondo negro, en blanco. */
+function marco(r, g) {
+  const pad = 4;
+  const rect = svgEl("rect", { x: r.x - pad, y: r.y - pad, width: r.w + 2*pad, height: r.h + 2*pad, rx: 3 }, g);
+  if (r.el?.closest?.(".nota")) rect.classList.add("en-nota");
+  r.el?.classList?.add("con-marco");
+  rect._el = r.el; // clic en el recuadro = clic en la palabra
+  return rect;
+}
+
 /* Conector: marca un elemento (palabra) con un recuadro y lo une con una línea
    al borde izquierdo de un bloque (cuadro de nota). */
 function connect(fromEl, toBlock) {
   const a = worldRect(fromEl);
   const pad = 4;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const x1 = a.x + a.w + pad, y1 = a.y + a.h / 2;
   const x2 = +toBlock.getAttribute("x");
   const y2 = +toBlock.getAttribute("y") + 36;
@@ -61,8 +81,8 @@ function connect(fromEl, toBlock) {
 function connectToWord(fromEl, toEl) {
   const a = worldRect(fromEl), b = worldRect(toEl);
   const pad = 4;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toEl);
+  marco(a, g);
   const x1 = a.x + a.w + pad, y1 = a.y + a.h / 2;
   const x2 = b.x - pad, y2 = b.y + b.h / 2;
   const mx = (x1 + x2) / 2;
@@ -77,8 +97,8 @@ function connectToWord(fromEl, toEl) {
 function connectAbove(fromEl, toBlock, lane) {
   const a = worldRect(fromEl);
   const pad = 4;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const x1 = a.x + a.w / 2, y1 = a.y - pad, yl = y1 - lane;
   const x2 = +toBlock.getAttribute("x");
   const y2 = +toBlock.getAttribute("y") + 36;
@@ -97,8 +117,8 @@ function connectAbove(fromEl, toBlock, lane) {
 function connectLeft(fromEl, toBlock, yLane, gap = 40) {
   const a = worldRect(fromEl);
   const pad = 4, r = 12;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   // baja cerca del extremo derecho de la palabra, para no cruzar la línea de abajo
   const x1 = a.x + a.w - 14, y1 = a.y + a.h + pad;
   const x2 = +toBlock.getAttribute("x");
@@ -119,8 +139,8 @@ function connectLeft(fromEl, toBlock, yLane, gap = 40) {
 function connectAround(fromEl, toBlock, yGap, xLeft, yTop, xRise) {
   const a = worldRect(fromEl);
   const pad = 4, r = 12;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const x1 = a.x + 14, y1 = a.y - pad;
   const x2 = +toBlock.getAttribute("x");
   const y2 = +toBlock.getAttribute("y") + 36;
@@ -139,8 +159,8 @@ function connectAround(fromEl, toBlock, yGap, xLeft, yTop, xRise) {
 function connectBelow(fromEl, toBlock) {
   const a = worldRect(fromEl);
   const pad = 4;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const x = a.x + a.w / 2, y1 = a.y + a.h + pad;
   const bx = +toBlock.getAttribute("x"), bw = +toBlock.getAttribute("width");
   if (x >= bx && x <= bx + bw) {
@@ -166,7 +186,7 @@ function connectBlocks(fromBlock, toBlock) {
   const box = b => ({ x: +b.getAttribute("x"), y: +b.getAttribute("y"),
                       w: +b.getAttribute("width"), h: +b.getAttribute("height") });
   const a = box(fromBlock), b = box(toBlock);
-  const g = svgEl("g", { class: "conector" });
+  const g = nuevoConector(fromBlock, toBlock);
   const izq = Math.max(a.x, b.x), der = Math.min(a.x + a.w, b.x + b.w);
   const y1 = a.y + a.h, y2 = b.y;
   let x1, x2;
@@ -186,8 +206,8 @@ function connectBlocks(fromBlock, toBlock) {
 function connectDown(fromEl, toBlock, yLane, xIn) {
   const a = worldRect(fromEl);
   const pad = 4, r = 12;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const x1 = a.x + a.w / 2, y1 = a.y + a.h + pad;
   const y2 = +toBlock.getAttribute("y");
   const s = Math.sign(xIn - x1) || 1;
@@ -204,8 +224,8 @@ function connectDown(fromEl, toBlock, yLane, xIn) {
 function connectSteps(fromEl, toBlock, yA, xB, yC) {
   const a = worldRect(fromEl);
   const pad = 4, r = 12;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const x1 = a.x + a.w / 2, y1 = a.y + a.h + pad;
   const xD = +toBlock.getAttribute("x") + +toBlock.getAttribute("width") / 2;
   const y2 = +toBlock.getAttribute("y");
@@ -232,7 +252,7 @@ function connectSide(aBlock, bBlock) {
   if (arriba < abajo) y1 = y2 = (arriba + abajo) / 2;
   else { y1 = a.y + a.h / 2; y2 = b.y + b.h / 2; }
   const mx = (x1 + x2) / 2;
-  const g = svgEl("g", { class: "conector" });
+  const g = nuevoConector(aBlock, bBlock);
   svgEl("path", { d: y1 === y2 ? `M ${x1} ${y1} H ${x2}`
                                : `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` }, g);
   svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
@@ -252,7 +272,7 @@ function connectOver(fromBlock, toBlock, yLane) {
   const x1 = a.x + a.w / 2, y1 = a.y;
   const x2 = b.x + b.w / 2, y2 = b.y;
   const s = Math.sign(x2 - x1) || 1; // hacia dónde corre el carril
-  const g = svgEl("g", { class: "conector" });
+  const g = nuevoConector(fromBlock, toBlock);
   svgEl("path", { d: `M ${x1} ${y1} V ${yLane + r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
                      H ${x2 - s*r} Q ${x2} ${yLane} ${x2} ${yLane + r} V ${y2}` }, g);
   svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
@@ -272,8 +292,8 @@ function connectOverTo(fromBlock, toEl, yLane, xDown) {
   const x1 = a.x + a.w / 2, y1 = a.y;
   const y2 = b.y + b.h / 2, x2 = b.x - pad;
   const s = Math.sign(xDown - x1) || 1;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: b.x - pad, y: b.y - pad, width: b.w + 2*pad, height: b.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromBlock, toEl);
+  marco(b, g);
   svgEl("path", { d: `M ${x1} ${y1} V ${yLane + r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
                      H ${xDown - s*r} Q ${xDown} ${yLane} ${xDown} ${yLane + r}
                      V ${y2 - r} Q ${xDown} ${y2} ${xDown + r} ${y2} H ${x2}` }, g);
@@ -289,9 +309,9 @@ function connectOverTo(fromBlock, toEl, yLane, xDown) {
 function connectWords(fromEl, toEl, xLane, yLane, xIn) {
   const a = worldRect(fromEl), b = worldRect(toEl);
   const pad = 4, r = 12;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
-  svgEl("rect", { x: b.x - pad, y: b.y - pad, width: b.w + 2*pad, height: b.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toEl);
+  marco(a, g);
+  marco(b, g);
   const x1 = a.x - pad, y1 = a.y + a.h + pad, y2 = b.y - pad;
   const s1 = Math.sign(xLane - x1) || -1, sv = Math.sign(yLane - y1) || -1;
   const s2 = Math.sign(xIn - xLane) || -1;
@@ -310,9 +330,9 @@ function connectWords(fromEl, toEl, xLane, yLane, xIn) {
 function connectRoute(fromEl, toEl, pts) {
   const a = worldRect(fromEl), b = worldRect(toEl);
   const pad = 4, r = 12;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
-  svgEl("rect", { x: b.x - pad, y: b.y - pad, width: b.w + 2*pad, height: b.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toEl);
+  marco(a, g);
+  marco(b, g);
   const P = [[a.x - pad, a.y + a.h + pad], ...pts, [pts[pts.length - 1][0], b.y - pad]];
   P[1] = [P[1][0], P[0][1]]; // el primer tramo es horizontal, a la altura de la salida
   svgEl("path", { d: rutaRedondeada(P, r) }, g);
@@ -324,14 +344,15 @@ function connectRoute(fromEl, toEl, pts) {
 /* Conector entre dos elementos por un recorrido completo P (del primero al
    segundo, tramos alternados): recuadra el origen y el destino (salvo los que
    ya tienen recuadro propio, como .resalta, o si el destino es un bloque y se
-   pasa null) y marca la llegada con un punto. */
-function connectVia(fromEl, toEl, P) {
+   pasa null) y marca la llegada con un punto. «destino» (opcional) es el
+   elemento al que llega, para destacarlo al hacer clic, cuando no se recuadra. */
+function connectVia(fromEl, toEl, P, destino) {
   const pad = 4;
-  const g = svgEl("g", { class: "conector" });
+  const g = nuevoConector(fromEl, toEl, destino);
   for (const el of [fromEl, toEl]) {
     if (!el || el.classList.contains("resalta")) continue;
     const a = worldRect(el);
-    svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+    marco(a, g);
   }
   svgEl("path", { d: rutaRedondeada(P) }, g);
   const fin = P[P.length - 1];
@@ -346,7 +367,10 @@ function rutaRedondeada(P, r = 12) {
   for (let i = 1; i < P.length - 1; i++) {
     const [ix, iy] = dir(P[i - 1], P[i]), [ox, oy] = dir(P[i], P[i + 1]);
     const [x, y] = P[i];
-    d += ` L ${x - ix*r} ${y - iy*r} Q ${x} ${y} ${x + ox*r} ${y + oy*r}`;
+    // en tramos cortos (p. ej. al entrar por un interlineado) la esquina se achica
+    const largo = (p, q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
+    const ri = Math.min(r, largo(P[i - 1], P[i]) / 2, largo(P[i], P[i + 1]) / 2);
+    d += ` L ${x - ix*ri} ${y - iy*ri} Q ${x} ${y} ${x + ox*ri} ${y + oy*ri}`;
   }
   const fin = P[P.length - 1];
   return d + ` L ${fin[0]} ${fin[1]}`;
@@ -359,8 +383,8 @@ function rutaRedondeada(P, r = 12) {
 function connectPath(fromEl, toBlock, pts) {
   const a = worldRect(fromEl);
   const pad = 4;
-  const g = svgEl("g", { class: "conector" });
-  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const g = nuevoConector(fromEl, toBlock);
+  marco(a, g);
   const P = [[a.x + a.w / 2, a.y - pad], ...pts, [pts[pts.length - 1][0], +toBlock.getAttribute("y")]];
   P[1] = [P[0][0], P[1][1]]; // el primer tramo es vertical, sobre la palabra
   svgEl("path", { d: rutaRedondeada(P) }, g);
@@ -374,17 +398,11 @@ let view = { x: 0, y: 0, k: 1 };
 
 function apply() {
   world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
-  // la cuadrícula acompaña el movimiento
-  const s = 24 * view.k;
-  board.style.backgroundSize = `${s}px ${s}px`;
-  board.style.backgroundPosition = `${view.x}px ${view.y}px`;
 }
 
-// encuadra todo el contenido en pantalla
-function center() {
-  const b = world.getBBox();
-  const pad = 40;
-  const k = Math.min(1.5, (innerWidth - 2*pad) / b.width, (innerHeight - 2*pad) / b.height);
+// encuadra en pantalla un rectángulo del lienzo {x, y, width, height}
+function encuadrar(b, pad = 40, kMax = 1.5) {
+  const k = Math.min(kMax, (innerWidth - 2*pad) / b.width, (innerHeight - 2*pad) / b.height);
   view = {
     k,
     x: innerWidth / 2 - (b.x + b.width / 2) * k,
@@ -393,9 +411,85 @@ function center() {
   apply();
 }
 
+// encuadra todo el contenido en pantalla
+function center() { encuadrar(world.getBBox()); }
+
+// vista con la que parte la página (la define contenido.js); si no hay, todo
+let vistaInicial = null;
+function inicio() { (vistaInicial || center)(); }
+
+/* ---------- Destacar conexiones al hacer clic ----------
+   Clic en un conector, una tarjeta o una palabra con conector: se destacan
+   sus conectores y lo que unen; el resto se atenúa. Clic en el fondo (o
+   de nuevo en lo mismo) lo quita. */
+let seleccion = null;
+
+// bloque (foreignObject) que contiene a un elemento, o el elemento si ya lo es
+const bloqueDe = el => el?.closest?.("foreignObject") || null;
+
+function destacar(sel) {
+  seleccion = sel;
+  const conectores = [...world.querySelectorAll(".conector")];
+  world.querySelectorAll(".destacado").forEach(el => el.classList.remove("destacado"));
+  board.classList.toggle("con-seleccion", !!sel);
+  if (!sel) return;
+  let activos;
+  if (sel.conector) activos = conectores.filter(g => g === sel.conector);
+  else if (sel.palabra) activos = conectores.filter(g => g._extremos.includes(sel.palabra));
+  else activos = conectores.filter(g => g._extremos.some(x => bloqueDe(x) === sel.bloque));
+  const bloques = new Set(sel.bloque ? [sel.bloque] : []);
+  for (const g of activos) {
+    g.classList.add("destacado");
+    for (const x of g._extremos) {
+      bloques.add(bloqueDe(x));
+      if (x.tagName !== "foreignObject") x.classList.add("destacado");
+    }
+  }
+  if (sel.palabra) { sel.palabra.classList.add("destacado"); bloques.add(bloqueDe(sel.palabra)); }
+  bloques.forEach(b => b?.classList.add("destacado"));
+}
+
+// tras dibujar los conectores: a cada trazo se le suma uno invisible y más
+// ancho, para que sea fácil hacer clic en él; y se vuelve a aplicar lo destacado
+function redestacar() {
+  world.querySelectorAll(".conector path:not(.toque):not(.casco)").forEach(p => {
+    const t = p.cloneNode();
+    t.classList.add("toque");
+    p.parentNode.appendChild(t);
+    // contorno negro bajo el trazo blanco: así se ve también cuando cruza una
+    // tarjeta (blanca) al entrar por un interlineado
+    const c = p.cloneNode();
+    c.classList.add("casco");
+    p.parentNode.insertBefore(c, p);
+  });
+  if (!seleccion) return;
+  if (seleccion.conector) return destacar(null); // ese conector ya no existe
+  destacar(seleccion);
+}
+
+function clicEn(target) {
+  if (target._el) target = target._el;
+  const g = target.closest?.(".conector");
+  let sel = null;
+  if (g) sel = { conector: g };
+  else {
+    const extremos = new Set([...world.querySelectorAll(".conector")].flatMap(c => c._extremos));
+    let palabra = null;
+    for (let el = target; el && el !== world; el = el.parentNode)
+      if (extremos.has(el) && el.tagName !== "foreignObject") { palabra = el; break; }
+    const bloque = bloqueDe(target);
+    if (palabra) sel = { palabra };
+    else if (bloque) sel = { bloque };
+  }
+  const igual = sel && seleccion &&
+    ["conector", "palabra", "bloque"].every(k => sel[k] === seleccion[k]);
+  destacar(igual ? null : sel);
+}
+
 let drag = null;
 board.addEventListener("pointerdown", e => {
-  drag = { x: e.clientX - view.x, y: e.clientY - view.y };
+  drag = { x: e.clientX - view.x, y: e.clientY - view.y,
+           x0: e.clientX, y0: e.clientY, target: e.target };
   board.classList.add("dragging");
   board.setPointerCapture(e.pointerId);
 });
@@ -405,7 +499,12 @@ board.addEventListener("pointermove", e => {
   view.y = e.clientY - drag.y;
   apply();
 });
-board.addEventListener("pointerup", () => { drag = null; board.classList.remove("dragging"); });
+board.addEventListener("pointerup", e => {
+  // si casi no se movió, es un clic
+  if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) clicEn(drag.target);
+  drag = null;
+  board.classList.remove("dragging");
+});
 
 board.addEventListener("wheel", e => {
   e.preventDefault();
@@ -421,6 +520,9 @@ board.addEventListener("wheel", e => {
   apply();
 }, { passive: false });
 
-// tecla 0 = encuadrar todo
-addEventListener("keydown", e => { if (e.key === "0") center(); });
-addEventListener("resize", center);
+// tecla 0 = encuadrar todo; tecla 1 = volver a la vista inicial
+addEventListener("keydown", e => {
+  if (e.key === "0") center();
+  if (e.key === "1") inicio();
+});
+addEventListener("resize", inicio);

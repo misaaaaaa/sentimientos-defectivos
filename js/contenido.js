@@ -48,17 +48,21 @@ async function montar() {
   const notaDiane = nota("turkle-diane", 0, 0, 440);
 
   /* ---------- Columna bajo la definición: imágenes con número → «fuentes» ---------- */
-  const imagen = (nombre, src, alt, n, extra = "", x = -350, w = 700, titulo = "") =>
+  // «sobre»: zonas o marcas que van encima de la imagen (en % de la imagen)
+  const imagen = (nombre, src, alt, n, extra = "", x = -350, w = 700, titulo = "", sobre = "") =>
     (items[nombre] = makeHTMLBlock(
       (n ? `<div class="nota con-num"><span class="num">${n}</span>` : `<div class="nota">`) +
       (titulo ? `<p class="titulo">${titulo}</p>` : "") +
-      `<img src="${src}" alt="${alt}">${extra}</div>`,
+      (sobre ? `<div class="marco"><img src="${src}" alt="${alt}">${sobre}</div>` : `<img src="${src}" alt="${alt}">`) +
+      `${extra}</div>`,
       x, 0, w));
   const imgTrabajo = imagen("img-trabajo", "img/trabajo-etimologia.png", "Corominas, entrada TRABAJAR", 0);
   imagen("img-lehrman", "img/energy-lehrman.png", "Lehrman, Energy Is Not The Ability To Do Work, p. 15", 0);
   imagen("img-thomson", "img/thomson-1851.png", "Thomson, On the Dynamical Theory of Heat, § 9", 0,
-    `<p class="pie">William Thomson, leído ante la Royal Society of Edinburgh el <b>17 de marzo de 1851</b></p>`,
-    -350, 700, "leyes de la termodinámica");
+    `<p class="pie">William Thomson, leído ante la Royal Society of Edinburgh el 17 de marzo de <span id="a-1851-thomson" class="ancla"><b>1851</b></span></p>`,
+    -350, 700, "leyes de la termodinámica",
+    // la zona marca «(Joule)» en la Prop. I, destino del conector desde «julios»
+    `<span id="a-joule" class="zona" style="left:16.3%; top:21.2%; width:7.4%; height:7%"></span>`);
   imagen("img-tren", "img/estacion-copiapo.jpg", "Estación de ferrocarril de Copiapó", 1,
     `<p class="pie">Estación de ferrocarril de <b>Copiapó</b> (construida en 1854). Fotografía publicada en E. Poirier, <i>Chile en 1910</i> (<b>1910</b>)</p>` +
     bloques["tren"]);
@@ -225,7 +229,7 @@ async function montar() {
       const xSube = p.x + p.width + 20 + 32;   // 32 a la derecha del carril de «Física»
       const yIn = b.y + b.h / 2;
       connectVia(gr, null, [[a.x + a.w + pad, a.y + a.h / 2], [xSube, a.y + a.h / 2],
-        [xSube, yIn], [b.x - pad, yIn]]);
+        [xSube, yIn], [b.x - pad, yIn]], en);
     }
     // «enérgeia» → busto de Aristóteles
     connect(document.getElementById("griego"), items["img-aristoteles"]);
@@ -241,7 +245,7 @@ async function montar() {
       const yTit = y(notaYoung) + 36;                   // altura del título
       connectVia(document.getElementById("a-fisica"), null, [[fisica.x + 14, fisica.y - 4],
         [fisica.x + 14, yGap], [xLeft, yGap], [xLeft, yTop], [xRise, yTop],
-        [xRise, yTit], [+notaYoung.getAttribute("x"), yTit]]);
+        [xRise, yTit], [+notaYoung.getAttribute("x"), yTit]], notaYoung);
     }
     // física de la revolución industrial → leyes de la termodinámica (Thomson)
     connectBlocks(notaYoung, items["img-thomson"]);
@@ -283,10 +287,35 @@ async function montar() {
     // «julios» → leyes de la termodinámica: baja bajo la definición (un carril
     // más abajo que el de «Capacidad»), corre a la derecha y entra por arriba,
     // a la izquierda de la línea que llega desde la nota de Young
+    // «julios» → «(Joule)» en la Prop. I de Thomson: baja bajo la definición,
+    // corre a la izquierda de la tarjeta, baja por fuera y entra por el
+    // interlineado entre la 2.ª y la 3.ª línea del texto escaneado
     const thomson = items["img-thomson"];
-    connectDown(document.getElementById("a-julios"), thomson,
-      y(definicion) + h(definicion) + 60, +thomson.getAttribute("x") + 120);
-    connectSide(items["img-thomson"], items["img-tren"]);
+    {
+      const ju = document.getElementById("a-julios"), jo = document.getElementById("a-joule");
+      const a = worldRect(ju), b = worldRect(jo), pad = 4;
+      const imgH = b.h / 0.07;                       // la zona mide 7 % del alto de la imagen
+      const yInt = b.y - imgH * 0.015;               // a mitad del interlineado sobre «(Joule)»
+      const xIzq = +thomson.getAttribute("x") - 28;
+      const xMed = a.x + a.w / 2, xJo = b.x + b.w / 2;
+      connectVia(ju, jo, [[xMed, a.y + a.h + pad], [xMed, y(definicion) + h(definicion) + 60],
+        [xIzq, y(definicion) + h(definicion) + 60], [xIzq, yInt], [xJo, yInt], [xJo, b.y - pad]]);
+    }
+    // 1851 (lectura de Thomson) → 1851 (primera locomotora, cita de Marín
+    // Vicuña): sale a la derecha, cruza al hueco entre las tarjetas, va al
+    // espacio entre el pie de la foto y la cita y baja a la palabra
+    {
+      const t = document.getElementById("a-1851-thomson"), c = document.getElementById("a-1851-tren");
+      const a = worldRect(t), b = worldRect(c), pad = 4;
+      const tr = items["img-tren"];
+      const pie = worldRect(tr.querySelector(".pie"));
+      const cita = worldRect(tr.querySelector("blockquote"));
+      const yHueco = (pie.y + pie.h + cita.y) / 2;
+      const xHueco = (+thomson.getAttribute("x") + +thomson.getAttribute("width") + +tr.getAttribute("x")) / 2;
+      const xC = b.x + b.w / 2;
+      connectVia(t, c, [[a.x + a.w + pad, a.y + a.h / 2], [xHueco, a.y + a.h / 2],
+        [xHueco, yHueco], [xC, yHueco], [xC, b.y - pad]]);
+    }
     connectBlocks(items["img-thomson"], items["virilio"]);
     connectBlocks(items["img-tren"], items["virilio"]);
     connectBlocks(items["virilio"], items["img-accidentes"]);
@@ -304,7 +333,7 @@ async function montar() {
       const yCarril = Math.min(y(pod), y(acto)) - 76;
       const xIn = +acto.getAttribute("x") + 220;
       connectVia(de, null, [[r.x + r.w + pad, ySale], [xR, ySale], [xR, yCarril],
-        [xIn, yCarril], [xIn, y(acto)]]);
+        [xIn, yCarril], [xIn, y(acto)]], acto);
     }
     // dýnamis (título de poder) → acto (enérgeia)
     connect(document.getElementById("a-dynamis"), notaActo);
@@ -385,7 +414,7 @@ async function montar() {
       const yMid = (fauB + y(her)) / 2;
       const xIn = +fau.getAttribute("x") + 120;
       const ySale = r.y + r.h + pad;
-      connectVia(dep, null, [[r.x - pad, ySale], [xL, ySale], [xL, yMid], [xIn, yMid], [xIn, fauB]]);
+      connectVia(dep, null, [[r.x - pad, ySale], [xL, ySale], [xL, yMid], [xIn, yMid], [xIn, fauB]], fau);
     }
     // potencia de no hacer (Han) ↔ el domingo en el alma (Giannini)
     connectSide(items["han-potencia"], notaDomingo);
@@ -400,10 +429,19 @@ async function montar() {
     const anclas = [...new Set(origenes.map(([, a]) => a))];
     origenes.forEach(([, ancla], i) =>
       connectAbove(document.getElementById(ancla), burbujas[i], 5 * (anclas.length - anclas.indexOf(ancla))));
+    redestacar();
   }
 
   conectar();
-  center();
+  // al cargar: zoom en el título y la definición (sirve en cualquier
+  // proporción de pantalla, también 4:3)
+  center(); // vista válida para medir
+  const a = worldRect(palabra), d = worldRect(definicion);
+  const x0 = Math.min(a.x, d.x), y0 = Math.min(a.y, d.y);
+  const marco = { x: x0, y: y0,
+    width: Math.max(a.x + a.w, d.x + d.w) - x0, height: Math.max(a.y + a.h, d.y + d.h) - y0 };
+  vistaInicial = () => encuadrar(marco, 140, 20);
+  inicio();
   return { items, conectar };
 }
 

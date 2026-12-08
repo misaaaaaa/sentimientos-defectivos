@@ -157,7 +157,7 @@ La palabra *energía* en física se le suele atribuir a *Thomas Young*(1807), qu
 
 ## tren
 
-> «En Marzo de 1850 se iniciaron los trabajos i el 25 de Diciembre de **1851** corria en Chile i en la América del Sur la primera locomotora; pero solo al año siguiente se entregó al tráfico público una seccion de 81 kilómetros.»
+> «En Marzo de 1850 se iniciaron los trabajos i el 25 de Diciembre de [**1851**](#a-1851-tren) corria en Chile i en la América del Sur la primera locomotora; pero solo al año siguiente se entregó al tráfico público una seccion de 81 kilómetros.»
 > — Santiago Marín Vicuña, *Estudios de los ferrocarriles chilenos*, p. 47
 
 ## virilio
