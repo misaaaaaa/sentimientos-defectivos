@@ -55,6 +55,22 @@ function connect(fromEl, toBlock) {
   return g;
 }
 
+/* Conector de palabra a palabra: recuadra la primera y la une con una curva
+   al borde izquierdo de la segunda (que conviene que esté al comienzo de su
+   línea). La segunda no se recuadra aquí. */
+function connectToWord(fromEl, toEl) {
+  const a = worldRect(fromEl), b = worldRect(toEl);
+  const pad = 4;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const x1 = a.x + a.w + pad, y1 = a.y + a.h / 2;
+  const x2 = b.x - pad, y2 = b.y + b.h / 2;
+  const mx = (x1 + x2) / 2;
+  svgEl("path", { d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  return g;
+}
+
 /* Conector que sale por arriba de una palabra dentro de una línea de texto:
    sube hasta un carril horizontal (lane px sobre la palabra), corre hacia la
    derecha sin tachar el resto de la línea y termina en el bloque. */
@@ -95,6 +111,29 @@ function connectLeft(fromEl, toBlock, yLane, gap = 40) {
   return g;
 }
 
+/* Conector que rodea un bloque de texto por la izquierda y por arriba:
+   sale por arriba de la palabra hasta el hueco con la línea anterior (yGap),
+   corre a la izquierda hasta xLeft, sube hasta un carril horizontal (yTop),
+   corre a la derecha hasta xRise, sube un poco más y entra al bloque por su
+   borde izquierdo desde arriba. Así no cruza los carriles que salen hacia la derecha. */
+function connectAround(fromEl, toBlock, yGap, xLeft, yTop, xRise) {
+  const a = worldRect(fromEl);
+  const pad = 4, r = 12;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const x1 = a.x + 14, y1 = a.y - pad;
+  const x2 = +toBlock.getAttribute("x");
+  const y2 = +toBlock.getAttribute("y") + 36;
+  const yUp = y2 - 26; // tramo final, por encima del punto de entrada
+  svgEl("path", { d: `M ${x1} ${y1} V ${yGap + r} Q ${x1} ${yGap} ${x1 - r} ${yGap}
+                     H ${xLeft + r} Q ${xLeft} ${yGap} ${xLeft} ${yGap - r}
+                     V ${yTop + r} Q ${xLeft} ${yTop} ${xLeft + r} ${yTop}
+                     H ${xRise} C ${xRise + 40} ${yTop}, ${xRise + 40} ${yUp}, ${xRise + 80} ${yUp}
+                     H ${x2 - 60} C ${x2 - 25} ${yUp}, ${x2 - 30} ${y2}, ${x2} ${y2}` }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  return g;
+}
+
 /* Conector hacia un bloque que está debajo de la palabra: baja recto desde
    la palabra y entra al bloque por su borde superior. */
 function connectBelow(fromEl, toBlock) {
@@ -103,9 +142,230 @@ function connectBelow(fromEl, toBlock) {
   const g = svgEl("g", { class: "conector" });
   svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
   const x = a.x + a.w / 2, y1 = a.y + a.h + pad;
+  const bx = +toBlock.getAttribute("x"), bw = +toBlock.getAttribute("width");
+  if (x >= bx && x <= bx + bw) {
+    // el bloque está justo debajo: línea recta a su borde superior
+    const y2 = +toBlock.getAttribute("y");
+    svgEl("path", { d: `M ${x} ${y1} V ${y2}` }, g);
+    svgEl("circle", { cx: x, cy: y2, r: 4 }, g);
+  } else {
+    // el bloque está debajo pero corrido a un lado: baja hasta la altura de
+    // su título y dobla hacia el borde más cercano
+    const r = 12, y2 = +toBlock.getAttribute("y") + 36;
+    const x2 = x < bx ? bx : bx + bw, s = Math.sign(x2 - x);
+    svgEl("path", { d: `M ${x} ${y1} V ${y2 - r} Q ${x} ${y2} ${x + s*r} ${y2} H ${x2}` }, g);
+    svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  }
+  return g;
+}
+
+/* Conector entre dos bloques, del borde inferior de uno al superior del otro.
+   Si se solapan en horizontal baja recto por el centro del tramo común;
+   si no, hace una curva en S. */
+function connectBlocks(fromBlock, toBlock) {
+  const box = b => ({ x: +b.getAttribute("x"), y: +b.getAttribute("y"),
+                      w: +b.getAttribute("width"), h: +b.getAttribute("height") });
+  const a = box(fromBlock), b = box(toBlock);
+  const g = svgEl("g", { class: "conector" });
+  const izq = Math.max(a.x, b.x), der = Math.min(a.x + a.w, b.x + b.w);
+  const y1 = a.y + a.h, y2 = b.y;
+  let x1, x2;
+  if (izq < der) x1 = x2 = (izq + der) / 2;
+  else { x1 = a.x + a.w / 2; x2 = b.x + b.w / 2; }
+  const my = (y1 + y2) / 2;
+  svgEl("path", { d: x1 === x2 ? `M ${x1} ${y1} V ${y2}`
+                               : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}` }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  return g;
+}
+
+/* Conector desde una palabra hacia un bloque que está más abajo y hacia un
+   lado: baja hasta un carril horizontal (yLane), corre hasta xIn y baja al
+   borde superior del bloque. */
+function connectDown(fromEl, toBlock, yLane, xIn) {
+  const a = worldRect(fromEl);
+  const pad = 4, r = 12;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const x1 = a.x + a.w / 2, y1 = a.y + a.h + pad;
   const y2 = +toBlock.getAttribute("y");
-  svgEl("path", { d: `M ${x} ${y1} V ${y2}` }, g);
-  svgEl("circle", { cx: x, cy: y2, r: 4 }, g);
+  const s = Math.sign(xIn - x1) || 1;
+  svgEl("path", { d: `M ${x1} ${y1} V ${yLane - r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
+                     H ${xIn - s*r} Q ${xIn} ${yLane} ${xIn} ${yLane + r} V ${y2}` }, g);
+  svgEl("circle", { cx: xIn, cy: y2, r: 4 }, g);
+  return g;
+}
+
+/* Conector escalonado desde una palabra hacia un bloque lejano, abajo y a la
+   derecha: baja hasta el carril yA, corre hasta xB, baja hasta el carril yC,
+   corre hasta el centro del bloque y baja a su borde superior. Sirve para
+   esquivar los bloques que quedan en medio. */
+function connectSteps(fromEl, toBlock, yA, xB, yC) {
+  const a = worldRect(fromEl);
+  const pad = 4, r = 12;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const x1 = a.x + a.w / 2, y1 = a.y + a.h + pad;
+  const xD = +toBlock.getAttribute("x") + +toBlock.getAttribute("width") / 2;
+  const y2 = +toBlock.getAttribute("y");
+  const s1 = Math.sign(xB - x1) || 1, s2 = Math.sign(xD - xB) || 1;
+  svgEl("path", { d: `M ${x1} ${y1} V ${yA - r} Q ${x1} ${yA} ${x1 + s1*r} ${yA}
+                     H ${xB - s1*r} Q ${xB} ${yA} ${xB} ${yA + r}
+                     V ${yC - r} Q ${xB} ${yC} ${xB + s2*r} ${yC}
+                     H ${xD - s2*r} Q ${xD} ${yC} ${xD} ${yC + r} V ${y2}` }, g);
+  svgEl("circle", { cx: xD, cy: y2, r: 4 }, g);
+  return g;
+}
+
+/* Conector entre dos bloques que están lado a lado: va del borde derecho del
+   que está a la izquierda al borde izquierdo del otro. Si se solapan en altura,
+   es una línea horizontal a media altura del solape; si no, una curva. */
+function connectSide(aBlock, bBlock) {
+  const box = b => ({ x: +b.getAttribute("x"), y: +b.getAttribute("y"),
+                      w: +b.getAttribute("width"), h: +b.getAttribute("height") });
+  let a = box(aBlock), b = box(bBlock);
+  if (b.x < a.x) [a, b] = [b, a];
+  const x1 = a.x + a.w, x2 = b.x;
+  const arriba = Math.max(a.y, b.y), abajo = Math.min(a.y + a.h, b.y + b.h);
+  let y1, y2;
+  if (arriba < abajo) y1 = y2 = (arriba + abajo) / 2;
+  else { y1 = a.y + a.h / 2; y2 = b.y + b.h / 2; }
+  const mx = (x1 + x2) / 2;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("path", { d: y1 === y2 ? `M ${x1} ${y1} H ${x2}`
+                               : `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  return g;
+}
+
+/* Conector entre dos bloques lejanos que pasa por encima de todo:
+   sube desde el centro del borde superior del primero hasta un carril
+   horizontal (yLane, sobre todos los bloques), corre hasta el segundo y baja
+   a su borde superior. Así no cruza el contenido de en medio. */
+function connectOver(fromBlock, toBlock, yLane) {
+  const box = b => ({ x: +b.getAttribute("x"), y: +b.getAttribute("y"),
+                      w: +b.getAttribute("width") });
+  const a = box(fromBlock), b = box(toBlock);
+  const r = 12;
+  const x1 = a.x + a.w / 2, y1 = a.y;
+  const x2 = b.x + b.w / 2, y2 = b.y;
+  const s = Math.sign(x2 - x1) || 1; // hacia dónde corre el carril
+  const g = svgEl("g", { class: "conector" });
+  svgEl("path", { d: `M ${x1} ${y1} V ${yLane + r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
+                     H ${x2 - s*r} Q ${x2} ${yLane} ${x2} ${yLane + r} V ${y2}` }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  return g;
+}
+
+/* Como connectOver, pero termina en una palabra dentro de un bloque: sube
+   desde el bloque al carril superior (yLane), corre hasta xDown, baja hasta la
+   altura de la palabra y entra a ella por la izquierda. Conviene que la palabra
+   esté al comienzo de su línea, así la entrada no tacha texto. */
+function connectOverTo(fromBlock, toEl, yLane, xDown) {
+  const a = { x: +fromBlock.getAttribute("x"), y: +fromBlock.getAttribute("y"),
+              w: +fromBlock.getAttribute("width") };
+  const b = worldRect(toEl);
+  const pad = 4, r = 12;
+  const x1 = a.x + a.w / 2, y1 = a.y;
+  const y2 = b.y + b.h / 2, x2 = b.x - pad;
+  const s = Math.sign(xDown - x1) || 1;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: b.x - pad, y: b.y - pad, width: b.w + 2*pad, height: b.h + 2*pad, rx: 3 }, g);
+  svgEl("path", { d: `M ${x1} ${y1} V ${yLane + r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
+                     H ${xDown - s*r} Q ${xDown} ${yLane} ${xDown} ${yLane + r}
+                     V ${y2 - r} Q ${xDown} ${y2} ${xDown + r} ${y2} H ${x2}` }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
+  return g;
+}
+
+/* Conector entre dos palabras de bloques distintos: sale desde la esquina
+   inferior izquierda de la primera, por el interlineado, hasta un carril
+   vertical (xLane), sube o baja hasta un carril horizontal (yLane), corre
+   hasta xIn y entra a la segunda palabra por arriba. Conviene que sobre la
+   segunda no haya texto en xIn. */
+function connectWords(fromEl, toEl, xLane, yLane, xIn) {
+  const a = worldRect(fromEl), b = worldRect(toEl);
+  const pad = 4, r = 12;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  svgEl("rect", { x: b.x - pad, y: b.y - pad, width: b.w + 2*pad, height: b.h + 2*pad, rx: 3 }, g);
+  const x1 = a.x - pad, y1 = a.y + a.h + pad, y2 = b.y - pad;
+  const s1 = Math.sign(xLane - x1) || -1, sv = Math.sign(yLane - y1) || -1;
+  const s2 = Math.sign(xIn - xLane) || -1;
+  svgEl("path", { d: `M ${x1} ${y1} H ${xLane - s1*r} Q ${xLane} ${y1} ${xLane} ${y1 + sv*r}
+                     V ${yLane - sv*r} Q ${xLane} ${yLane} ${xLane + s2*r} ${yLane}
+                     H ${xIn - s2*r} Q ${xIn} ${yLane} ${xIn} ${yLane + r} V ${y2}` }, g);
+  svgEl("circle", { cx: xIn, cy: y2, r: 4 }, g);
+  return g;
+}
+
+/* Conector entre dos palabras lejanas por un recorrido dado: sale desde la
+   esquina inferior izquierda de la primera (por el interlineado), pasa por los
+   puntos de «pts» (tramos alternados horizontal/vertical, el primero
+   horizontal) y baja a la segunda palabra por arriba, en la x del último punto.
+   Las esquinas van redondeadas. */
+function connectRoute(fromEl, toEl, pts) {
+  const a = worldRect(fromEl), b = worldRect(toEl);
+  const pad = 4, r = 12;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  svgEl("rect", { x: b.x - pad, y: b.y - pad, width: b.w + 2*pad, height: b.h + 2*pad, rx: 3 }, g);
+  const P = [[a.x - pad, a.y + a.h + pad], ...pts, [pts[pts.length - 1][0], b.y - pad]];
+  P[1] = [P[1][0], P[0][1]]; // el primer tramo es horizontal, a la altura de la salida
+  svgEl("path", { d: rutaRedondeada(P, r) }, g);
+  const fin = P[P.length - 1];
+  svgEl("circle", { cx: fin[0], cy: fin[1], r: 4 }, g);
+  return g;
+}
+
+/* Conector entre dos elementos por un recorrido completo P (del primero al
+   segundo, tramos alternados): recuadra el origen y el destino (salvo los que
+   ya tienen recuadro propio, como .resalta, o si el destino es un bloque y se
+   pasa null) y marca la llegada con un punto. */
+function connectVia(fromEl, toEl, P) {
+  const pad = 4;
+  const g = svgEl("g", { class: "conector" });
+  for (const el of [fromEl, toEl]) {
+    if (!el || el.classList.contains("resalta")) continue;
+    const a = worldRect(el);
+    svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  }
+  svgEl("path", { d: rutaRedondeada(P) }, g);
+  const fin = P[P.length - 1];
+  svgEl("circle", { cx: fin[0], cy: fin[1], r: 4 }, g);
+  return g;
+}
+
+/* Trazo ortogonal por los puntos P, con las esquinas redondeadas (radio r) */
+function rutaRedondeada(P, r = 12) {
+  const dir = (p, q) => [Math.sign(q[0] - p[0]), Math.sign(q[1] - p[1])];
+  let d = `M ${P[0][0]} ${P[0][1]}`;
+  for (let i = 1; i < P.length - 1; i++) {
+    const [ix, iy] = dir(P[i - 1], P[i]), [ox, oy] = dir(P[i], P[i + 1]);
+    const [x, y] = P[i];
+    d += ` L ${x - ix*r} ${y - iy*r} Q ${x} ${y} ${x + ox*r} ${y + oy*r}`;
+  }
+  const fin = P[P.length - 1];
+  return d + ` L ${fin[0]} ${fin[1]}`;
+}
+
+/* Conector desde una palabra hacia un bloque lejano por un recorrido dado:
+   sale por arriba de la palabra, pasa por los puntos de «pts» (tramos
+   alternados, el primero vertical) y baja al borde superior del bloque, en
+   la x del último punto. */
+function connectPath(fromEl, toBlock, pts) {
+  const a = worldRect(fromEl);
+  const pad = 4;
+  const g = svgEl("g", { class: "conector" });
+  svgEl("rect", { x: a.x - pad, y: a.y - pad, width: a.w + 2*pad, height: a.h + 2*pad, rx: 3 }, g);
+  const P = [[a.x + a.w / 2, a.y - pad], ...pts, [pts[pts.length - 1][0], +toBlock.getAttribute("y")]];
+  P[1] = [P[0][0], P[1][1]]; // el primer tramo es vertical, sobre la palabra
+  svgEl("path", { d: rutaRedondeada(P) }, g);
+  const fin = P[P.length - 1];
+  svgEl("circle", { cx: fin[0], cy: fin[1], r: 4 }, g);
   return g;
 }
 

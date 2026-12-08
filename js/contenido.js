@@ -1,5 +1,16 @@
 /* Contenido del diagrama. Los textos vienen de contenido.md;
-   aquí solo se decide dónde va cada bloque. (0,0) es el centro del lienzo. */
+   aquí solo se decide dónde va cada bloque. (0,0) es el centro del lienzo.
+
+   Cada bloque tiene un nombre (la clave de «items»). Si contenido.md trae un
+   comentario <!-- posiciones: {"nombre":[x,y], ...} --> (lo escribe editor.py),
+   esas posiciones reemplazan a las automáticas de abajo. */
+
+// leer las posiciones guardadas desde el editor
+function leerPosiciones(md) {
+  const m = md.match(/<!--\s*posiciones:\s*([\s\S]*?)-->/);
+  if (!m) return {};
+  try { return JSON.parse(m[1]); } catch { return {}; }
+}
 
 async function montar() {
   let md;
@@ -9,31 +20,84 @@ async function montar() {
     makeHTMLBlock(`<div class="nota">No se pudo leer <b>contenido.md</b>.
       Abre la página con un servidor local (ver README).</div>`, -250, -60, 500);
     center();
-    return;
+    return null;
   }
   const { titulo, bloques } = parseContenido(md);
+  const posiciones = leerPosiciones(md);
+  const items = {}; // nombre → foreignObject
+
+  const nota = (nombre, x, y, w, clase = "nota") =>
+    (items[nombre] = makeHTMLBlock(`<div class="${clase}">${bloques[nombre]}</div>`, x, y, w));
 
   /* ---------- Palabra central ---------- */
-  makeDisplayWord(titulo, 0, 0);
+  const palabra = makeDisplayWord(titulo, 0, 0);
 
   /* ---------- Definición de la RAE ---------- */
-  const definicion = makeHTMLBlock(`<div class="def">${bloques["definicion"]}</div>`, -470, 120, 940);
+  const definicion = nota("definicion", -470, 120, 940, "def");
 
   /* ---------- Nota: ¿quién usó «energía» primero? ---------- */
-  const notaYoung = makeHTMLBlock(`<div class="nota">${bloques["young-bernoulli"]}</div>`, 620, 20, 440);
+  const notaYoung = nota("young-bernoulli", 620, 20, 440);
 
-  /* ---------- Cita de Faure: a la izquierda de la palabra central ---------- */
-  const notaFaure = makeHTMLBlock(`<div class="nota">${bloques["faure"]}</div>`, -840, 0, 440);
+  /* ---------- Columna izquierda, de abajo hacia arriba (Han al final) ---------- */
+  const columna = ["faure", "disponibilidad", "soto", "hermsen", "han", "han-potencia", "han-rabia", "han-laborans"]
+    .map(n => nota(n, -840, 0, 440));
+  const notaDisp = items["disponibilidad"];
+  // Giannini, el domingo en el alma: va a la derecha de «potencia de no hacer» (Han)
+  const notaDomingo = nota("giannini-domingo", 0, 0, 440);
+  // Turkle, el caso de Diane: va a la derecha de «autoexplotación» (Han)
+  const notaDiane = nota("turkle-diane", 0, 0, 440);
 
-  /* ---------- Cita de Giannini sobre la disponibilidad: sobre la de Faure ---------- */
-  const notaDisp = makeHTMLBlock(`<div class="nota">${bloques["disponibilidad"]}</div>`, -840, 0, 440);
-
-  /* ---------- Soto, fragmento 48: sobre la de disponibilidad ---------- */
-  const notaSoto = makeHTMLBlock(`<div class="nota">${bloques["soto"]}</div>`, -840, 0, 440);
-
-  /* ---------- Etimología de «trabajo» (Corominas): bajo la definición ---------- */
-  const imgTrabajo = makeHTMLBlock(`<div class="nota"><img src="trabajo-etimologia.png"
-    alt="Corominas, entrada TRABAJAR"></div>`, -350, 0, 700);
+  /* ---------- Columna bajo la definición: imágenes con número → «fuentes» ---------- */
+  const imagen = (nombre, src, alt, n, extra = "", x = -350, w = 700, titulo = "") =>
+    (items[nombre] = makeHTMLBlock(
+      (n ? `<div class="nota con-num"><span class="num">${n}</span>` : `<div class="nota">`) +
+      (titulo ? `<p class="titulo">${titulo}</p>` : "") +
+      `<img src="${src}" alt="${alt}">${extra}</div>`,
+      x, 0, w));
+  const imgTrabajo = imagen("img-trabajo", "img/trabajo-etimologia.png", "Corominas, entrada TRABAJAR", 0);
+  imagen("img-lehrman", "img/energy-lehrman.png", "Lehrman, Energy Is Not The Ability To Do Work, p. 15", 0);
+  imagen("img-thomson", "img/thomson-1851.png", "Thomson, On the Dynamical Theory of Heat, § 9", 0,
+    `<p class="pie">William Thomson, leído ante la Royal Society of Edinburgh el <b>17 de marzo de 1851</b></p>`,
+    -350, 700, "leyes de la termodinámica");
+  imagen("img-tren", "img/estacion-copiapo.jpg", "Estación de ferrocarril de Copiapó", 1,
+    `<p class="pie">Estación de ferrocarril de <b>Copiapó</b> (construida en 1854). Fotografía publicada en E. Poirier, <i>Chile en 1910</i> (<b>1910</b>)</p>` +
+    bloques["tren"]);
+  nota("virilio", -350, 0, 700);
+  // nota de Sucesos: la zona marca «Salitrera Santa Luisa» (1.ª línea) para el
+  // conector que viene de «sodium nitrate» en el pantallazo de Britannica
+  items["img-taltal"] = makeHTMLBlock(
+    `<div class="nota con-num"><span class="num">2</span>` +
+    `<div class="marco"><img src="img/accidente-taltal.png" alt="Sucesos n.º 768, De Santa Luisa, Taltal">` +
+    `<span id="a-santa-luisa" class="zona" style="left:30%; top:9.6%; width:17.3%; height:2.6%"></span></div></div>`,
+    -350, 0, 700);
+  imagen("img-accidentes", "img/accidentes-wikipedia.png", "Wikipedia, Anexo:Accidentes ferroviarios en Chile", 3);
+  nota("fuentes-trabajo", -350, 0, 700, "nota fuentes");
+  // portada de El capital: a la derecha de lo ferroviario en Chile
+  // (el año 1867 de la portada va destacado con un recuadro; ver .resalta en style.css)
+  const imgCapital = items["img-capital"] = makeHTMLBlock(
+    `<div class="nota con-num"><span class="num">5</span>` +
+    `<div class="marco"><img src="img/capital.jpg" alt="Marx, Das Kapital, portada de la primera edición (1867)">` +
+    `<span id="a-1867-capital" class="resalta" style="left:43.6%; top:77.4%; width:8.4%; height:3.2%"></span></div></div>`,
+    0, 0, 440);
+  // la dinamita según Britannica (pantallazo); las zonas marcan «1867» (→ El
+  // capital), «dynamis» (→ poder) y «sodium nitrate» (→ Salitrera Santa Luisa)
+  const imgBritannica = items["img-britannica"] = makeHTMLBlock(
+    `<div class="nota con-num"><span class="num">6</span>` +
+    `<div class="marco"><img src="img/britannica-dinamita.png" alt="Britannica, Explosive: Dynamite">` +
+    `<span id="a-1867-brit" class="zona" style="left:65.9%; top:33.8%; width:4.7%; height:2.4%"></span>` +
+    `<span id="a-salitre" class="zona" style="left:18.2%; top:68.2%; width:14.0%; height:2.6%"></span>` +
+    `<span id="a-dynamis-brit" class="zona" style="left:10.9%; top:37.7%; width:8.1%; height:2.6%"></span></div></div>`,
+    0, 0, 700);
+  // manifiesto de Juan Downey (1968): bajo «melancolía y literatura» (Soto);
+  // la primera frase va destacada con resaltador amarillo (ver .marca)
+  const imgDowney = items["img-downey"] = makeHTMLBlock(
+    `<div class="nota">` +
+    `<div class="marco"><img src="img/downey-manifiesto.png" alt="Juan Downey, Esculturas audio-cinéticas operadas electrónicamente, 1968">` +
+    `<span class="marca" style="left:3%; top:46%; width:46.6%; height:3.7%"></span>` +
+    `<span class="marca" style="left:3%; top:49.9%; width:14%; height:3.7%"></span></div></div>`,
+    0, 0, 700);
+  const bajo = ["img-trabajo", "img-lehrman", "img-thomson", "img-tren", "virilio", "img-taltal", "img-accidentes", "fuentes-trabajo"]
+    .map(n => items[n]);
 
   /* ---------- Burbujas de la acepción 1: cada una sale de su palabra ----------
      (bloque de contenido.md → ancla en la definición), en el orden del texto */
@@ -45,47 +109,289 @@ async function montar() {
     ["praxis",    "a-obrar"],
     ["poiesis",   "a-obrar"],
   ];
-  const burbujas = origenes.map(([n]) =>
-    makeHTMLBlock(`<div class="nota">${bloques[n]}</div>`, 620, 0, 440));
+  const burbujas = origenes.map(([n]) => nota(n, 620, 0, 440));
+  // acto (enérgeia): al lado de poder (dýnamis), como contraste
+  const notaActo = nota("energeia-acto", 0, 0, 440);
+  /* ---------- Busto de Aristóteles: al final de la columna derecha ---------- */
+  imagen("img-aristoteles", "img/aristoteles.png", "Busto de Aristóteles (Ludovisi), Palazzo Altemps, Roma", 4, "", 620, 440);
+  const derecha = [...burbujas, items["img-aristoteles"]];
 
-  // los conectores se dibujan cuando las fuentes ya cargaron (para medir bien)
+  // medir cuando las fuentes e imágenes ya cargaron
   await document.fonts.ready;
-  await imgTrabajo.querySelector("img").decode().catch(() => {});
+  await Promise.all([...world.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
   center(); // vista válida antes de medir
   world.querySelectorAll("foreignObject").forEach(fitHeight);
 
-  // centrar verticalmente la cita de Faure respecto de la palabra,
-  // pero sin bajar hasta la definición (que empieza en y = 120)
-  const hFaure = +notaFaure.getAttribute("height");
-  const yFaure = Math.min(-hFaure / 2, 120 - 40 - hFaure);
-  notaFaure.setAttribute("y", yFaure);
-  // la de disponibilidad va justo encima
-  notaDisp.setAttribute("y", yFaure - 40 - notaDisp.getAttribute("height"));
-  // y la de Soto encima de esa
-  notaSoto.setAttribute("y", +notaDisp.getAttribute("y") - 40 - notaSoto.getAttribute("height"));
+  /* ---------- Disposición automática ---------- */
+  const y = el => +el.getAttribute("y");
+  const h = el => +el.getAttribute("height");
+  const apilarSobre = (lista) => { // cada uno encima del anterior
+    for (let i = 1; i < lista.length; i++) lista[i].setAttribute("y", y(lista[i - 1]) - 40 - h(lista[i]));
+  };
+  const apilarBajo = (lista, y0) => { // cada uno debajo del anterior
+    let yy = y0;
+    for (const b of lista) { b.setAttribute("y", yy); yy += h(b) + 40; }
+  };
 
-  // apilar las burbujas debajo de la nota de Young
-  let y = +notaYoung.getAttribute("y") + +notaYoung.getAttribute("height") + 40;
-  for (const b of burbujas) {
-    b.setAttribute("y", y);
-    y += +b.getAttribute("height") + 40;
+  // Faure centrada respecto de la palabra, sin bajar hasta la definición (y = 120);
+  // el resto de la columna se apila encima
+  columna[0].setAttribute("y", Math.min(-h(columna[0]) / 2, 120 - 40 - h(columna[0])));
+  apilarSobre(columna);
+  apilarBajo(derecha, y(notaYoung) + h(notaYoung) + 40);
+  // bajo la definición, con espacio para el carril de «Capacidad»
+  apilarBajo(bajo, y(definicion) + h(definicion) + 80);
+
+  /* ---------- Posiciones guardadas desde el editor ---------- */
+  const nombreDe = fo => Object.keys(items).find(n => items[n] === fo);
+  for (const [nombre, [px, py]] of Object.entries(posiciones)) {
+    if (!items[nombre]) continue;
+    items[nombre].setAttribute("x", px);
+    items[nombre].setAttribute("y", py);
+  }
+  // en las columnas que se apilan hacia abajo, un bloque nuevo (sin posición
+  // guardada) va bajo el anterior y empuja hacia abajo a los que lo siguen
+  if (Object.keys(posiciones).length) {
+    for (const lista of [bajo, derecha]) {
+      for (let i = 1; i < lista.length; i++) {
+        const b = lista[i], prev = lista[i - 1];
+        if (nombreDe(b) in posiciones) continue;
+        const yb = y(prev) + h(prev) + 40;
+        b.setAttribute("x", prev.getAttribute("x"));
+        b.setAttribute("y", yb);
+        for (const sig of lista.slice(i + 1))
+          if (y(sig) >= yb) sig.setAttribute("y", y(sig) + h(b) + 40);
+      }
+    }
+    // en la columna izquierda (que se apila hacia arriba), un bloque nuevo va
+    // encima del anterior
+    for (let i = 1; i < columna.length; i++) {
+      const b = columna[i], prev = columna[i - 1];
+      if (nombreDe(b) in posiciones) continue;
+      b.setAttribute("x", prev.getAttribute("x"));
+      b.setAttribute("y", y(prev) - 40 - h(b));
+    }
   }
 
-  // la imagen va debajo de la definición, con espacio para el carril de «Capacidad»
-  const bajoDef = +definicion.getAttribute("y") + +definicion.getAttribute("height");
-  imgTrabajo.setAttribute("y", bajoDef + 80);
+  // si no tiene posición guardada, la cita del domingo va a la derecha de
+  // «potencia de no hacer», alineada arriba con ella
+  if (!("giannini-domingo" in posiciones)) {
+    const hp = items["han-potencia"];
+    notaDomingo.setAttribute("x", +hp.getAttribute("x") + +hp.getAttribute("width") + 40);
+    notaDomingo.setAttribute("y", y(hp));
+  }
+  // igual con la cita de Diane, a la derecha de «autoexplotación»
+  if (!("turkle-diane" in posiciones)) {
+    const ha = items["han"];
+    notaDiane.setAttribute("x", +ha.getAttribute("x") + +ha.getAttribute("width") + 40);
+    notaDiane.setAttribute("y", y(ha));
+  }
+  // la portada de El capital, a la derecha de la estación de Copiapó
+  if (!("img-capital" in posiciones)) {
+    const tr = items["img-tren"];
+    imgCapital.setAttribute("x", +tr.getAttribute("x") + +tr.getAttribute("width") + 40);
+    imgCapital.setAttribute("y", y(tr));
+  }
+  // el manifiesto de Downey, debajo de «melancolía y literatura» (Soto)
+  if (!("img-downey" in posiciones)) {
+    const so = items["soto"];
+    imgDowney.setAttribute("x", so.getAttribute("x"));
+    imgDowney.setAttribute("y", y(so) + h(so) + 40);
+  }
+  // acto (enérgeia), a la derecha de poder (dýnamis), alineada arriba con ella
+  if (!("energeia-acto" in posiciones)) {
+    const pod = items["poder"];
+    notaActo.setAttribute("x", +pod.getAttribute("x") + +pod.getAttribute("width") + 40);
+    notaActo.setAttribute("y", y(pod));
+  }
+  // el pantallazo de Britannica, a la derecha de El capital (ambos de 1867),
+  // con un hueco ancho entre ellos para los carriles de los conectores
+  if (!("img-britannica" in posiciones)) {
+    imgBritannica.setAttribute("x", +imgCapital.getAttribute("x") + +imgCapital.getAttribute("width") + 128);
+    imgBritannica.setAttribute("y", y(imgCapital) + 72);
+  }
 
-  connect(document.getElementById("griego"), notaYoung);
-  connectBelow(document.getElementById("a-trabajo"), imgTrabajo);
-  // «Capacidad» → disponibilidad: pasa por debajo de la definición
-  const bajoDefinicion = +definicion.getAttribute("y") + +definicion.getAttribute("height") + 20;
-  connectLeft(document.getElementById("a-capacidad"), notaDisp, bajoDefinicion);
-  // la palabra más a la izquierda usa el carril más alto, así las líneas no se cruzan;
-  // las burbujas de una misma palabra comparten carril
-  const anclas = [...new Set(origenes.map(([, a]) => a))];
-  origenes.forEach(([, ancla], i) =>
-    connectAbove(document.getElementById(ancla), burbujas[i], 5 * (anclas.length - anclas.indexOf(ancla))));
+  /* ---------- Conectores (se pueden redibujar si se mueven los bloques) ---------- */
+  function conectar() {
+    world.querySelectorAll(".conector").forEach(g => g.remove());
+    // «ἐνέργεια» (definición) → «ἐνέργεια» en la nota de Young: entra a la
+    // palabra por la izquierda (está al comienzo de su línea), así no comparte
+    // la entrada del título con la línea que viene de «Física»
+    connectToWord(document.getElementById("griego"), document.getElementById("a-energeia-young"));
+    // «enérgeia» → busto de Aristóteles
+    connect(document.getElementById("griego"), items["img-aristoteles"]);
+    // «Física» (acepción 2) → la misma nota: rodea la definición por la izquierda,
+    // pasa entre la palabra central y la definición y entra al título por arriba
+    const p = palabra.getBBox();
+    const defY = y(definicion);
+    const fisica = worldRect(document.getElementById("a-fisica"));
+    connectAround(document.getElementById("a-fisica"), notaYoung,
+      fisica.y - 18,                       // hueco entre las acepciones 1 y 2
+      +definicion.getAttribute("x") - 20,  // a la izquierda de la definición
+      (p.y + p.height + defY) / 2,         // entre la palabra y la definición
+      p.x + p.width + 20);                 // ya pasada la palabra, puede subir
+    // física de la revolución industrial → leyes de la termodinámica (Thomson)
+    connectBlocks(notaYoung, items["img-thomson"]);
+    connectBelow(document.getElementById("a-trabajo"), imgTrabajo);
+    // «trabajo» → animal laborans (Han); la etimología de trabajo → autoexplotación (Han)
+    connectBelow(document.getElementById("a-trabajo"), items["han-laborans"]);
+    connectBlocks(imgTrabajo, items["han"]);
+    // autoexplotación (Han) ↔ el caso de Diane (Turkle)
+    connectSide(items["han"], notaDiane);
+    // «autoexplotación» (Han) → tarjeta de Britannica: sube al hueco entre la
+    // etimología de «trabajo» y Han, corre a la derecha sobre Turkle hasta el
+    // hueco antes de Thomson, sube al pasillo bajo las burbujas de la derecha
+    // (sobre la estación de Copiapó y El capital) y baja a la tarjeta
+    {
+      const bloque = n => { const b = items[n];
+        return { x: +b.getAttribute("x"), y: +b.getAttribute("y"),
+                 r: +b.getAttribute("x") + +b.getAttribute("width"),
+                 b: +b.getAttribute("y") + +b.getAttribute("height") }; };
+      const trab = bloque("img-trabajo"), han = bloque("han"), diane = bloque("turkle-diane");
+      const thom = bloque("img-thomson"), tren = bloque("img-tren"), brit = bloque("img-britannica");
+      const yHueco = (trab.b + han.y) / 2;
+      const xSube = (diane.r + thom.x) / 2;
+      const yPasillo = Math.min(tren.y, thom.y) - 190;
+      const xBaja = brit.x + (brit.r - brit.x) / 2;
+      connectPath(document.getElementById("a-autoexplotacion"), imgBritannica,
+        [[0, yHueco], [xSube, yHueco], [xSube, yPasillo], [xBaja, yPasillo]]);
+    }
+    // «sistema» → El capital: baja bajo la definición (entre los carriles de
+    // «Capacidad» y «julios»), corre a la derecha hasta el hueco entre la nota
+    // de Young y las burbujas, baja hasta justo encima de la estación de
+    // Copiapó y entra a la portada por arriba
+    const tren = items["img-tren"];
+    connectSteps(document.getElementById("a-sistema"), imgCapital,
+      y(definicion) + h(definicion) + 40,
+      +tren.getAttribute("x") + 108,
+      y(tren) - 72);
+    // termodinámica (1851) ↔ estación de tren en Chile (1851); ambas → Virilio;
+    // Virilio → accidentes ferroviarios y nota de prensa, que se conectan entre sí
+    // «julios» → leyes de la termodinámica: baja bajo la definición (un carril
+    // más abajo que el de «Capacidad»), corre a la derecha y entra por arriba,
+    // a la izquierda de la línea que llega desde la nota de Young
+    const thomson = items["img-thomson"];
+    connectDown(document.getElementById("a-julios"), thomson,
+      y(definicion) + h(definicion) + 60, +thomson.getAttribute("x") + 120);
+    connectSide(items["img-thomson"], items["img-tren"]);
+    connectBlocks(items["img-thomson"], items["virilio"]);
+    connectBlocks(items["img-tren"], items["virilio"]);
+    connectBlocks(items["virilio"], items["img-accidentes"]);
+    connectBlocks(items["virilio"], items["img-taltal"]);
+    connectSide(items["img-accidentes"], items["img-taltal"]);
+    // «ἐνέργεια» (nota de Young) → acto (enérgeia): sale a la derecha por el
+    // interlineado, baja por fuera de la nota hasta un carril sobre las
+    // tarjetas (por encima del de «dynamis»), corre a la derecha y baja a
+    // «acto» por arriba
+    {
+      const de = document.getElementById("a-energeia-young"), r = worldRect(de), pad = 4;
+      const acto = items["energeia-acto"], pod = items["poder"];
+      const xR = +notaYoung.getAttribute("x") + +notaYoung.getAttribute("width") + 40;
+      const ySale = r.y + r.h + pad;
+      const yCarril = Math.min(y(pod), y(acto)) - 76;
+      const xIn = +acto.getAttribute("x") + 220;
+      connectVia(de, null, [[r.x + r.w + pad, ySale], [xR, ySale], [xR, yCarril],
+        [xIn, yCarril], [xIn, y(acto)]]);
+    }
+    // dýnamis (título de poder) → acto (enérgeia)
+    connect(document.getElementById("a-dynamis"), notaActo);
+    // «dynamis» (Britannica, el origen del nombre «dinamita») → «δύναμις
+    // dýnamis» en la tarjeta «poder»: sale a la izquierda por el interlineado,
+    // sube por el hueco a la izquierda de la tarjeta de Britannica, cruza a la
+    // derecha bajo las burbujas, sube por fuera a la derecha de ellas y de
+    // «acto», pasa sobre las tarjetas y baja a la palabra por arriba
+    {
+      const bloque = n => { const b = items[n];
+        return { x: +b.getAttribute("x"), y: +b.getAttribute("y"),
+                 r: +b.getAttribute("x") + +b.getAttribute("width"),
+                 b: +b.getAttribute("y") + +b.getAttribute("height") }; };
+      const brit = bloque("img-britannica"), poi = bloque("poiesis"), pod = bloque("poder");
+      const acto = bloque("energeia-acto");
+      const destino = document.getElementById("a-dynamis");
+      const xIzq = brit.x - 40;
+      const yMedio = (poi.b + brit.y) / 2;
+      const xDer = acto.r + 56; // por fuera, a la derecha de «acto»
+      const yArriba = Math.min(pod.y, acto.y) - 40;
+      const xIn = worldRect(destino).x + 30;
+      connectRoute(document.getElementById("a-dynamis-brit"), destino,
+        [[xIzq, 0], [xIzq, yMedio], [xDer, yMedio], [xDer, yArriba], [xIn, yArriba]]);
+    }
+    // «1867» (Britannica, la dinamita) → «1867» (portada de El capital): sale
+    // por encima de la línea, corre a la izquierda hasta el carril más cercano
+    // a El capital, baja hasta el año de la portada y entra por la derecha
+    {
+      const de = document.getElementById("a-1867-brit"), a = document.getElementById("a-1867-capital");
+      const r1 = worldRect(de), r2 = worldRect(a), pad = 4;
+      const xCarril = (+imgCapital.getAttribute("x") + +imgCapital.getAttribute("width") + +imgBritannica.getAttribute("x")) / 2 - 36;
+      const ySale = r1.y - pad - 12, yEntra = r2.y + r2.h / 2;
+      connectVia(de, a, [[r1.x + r1.w / 2, r1.y - pad], [r1.x + r1.w / 2, ySale],
+        [xCarril, ySale], [xCarril, yEntra], [r2.x + r2.w + pad, yEntra]]);
+    }
+    // «sodium nitrate» (Britannica) → «Salitrera Santa Luisa» (nota 5): sale
+    // por el interlineado bajo la palabra hacia la izquierda, sube por el hueco
+    // entre bloques hasta justo encima de la nota de Sucesos y baja a la palabra
+    // por su lado izquierdo (sin tocar el título de la nota)
+    const taltal = items["img-taltal"], luisa = document.getElementById("a-santa-luisa");
+    connectWords(document.getElementById("a-salitre"), luisa,
+      +imgBritannica.getAttribute("x") - 80, // carril más afuera que el de «dynamis», así no se cruzan
+      y(taltal) - 30,
+      worldRect(luisa).x + 10);
+    // «Capacidad» → disponibilidad: pasa por debajo de la definición
+    connectLeft(document.getElementById("a-capacidad"), notaDisp, y(definicion) + h(definicion) + 20);
+    // disponibilidad → potencia de no hacer (Han): están en extremos opuestos,
+    // así que la línea pasa por encima de todos los bloques
+    const tope = Math.min(...[...world.querySelectorAll("foreignObject")].map(y));
+    connectOver(notaDisp, items["han-potencia"], tope - 60);
+    // une dos bloques según cómo queden dispuestos: si se solapan en
+    // horizontal (uno sobre otro), línea vertical; si no, línea lateral
+    const unir = (a, b) => {
+      const ax = +a.getAttribute("x"), aw = +a.getAttribute("width");
+      const bx = +b.getAttribute("x"), bw = +b.getAttribute("width");
+      if (Math.max(ax, bx) < Math.min(ax + aw, bx + bw))
+        return y(a) <= y(b) ? connectBlocks(a, b) : connectBlocks(b, a);
+      return connectSide(a, b);
+    };
+    // melancolía y literatura (Soto) ↔ manifiesto de Downey
+    unir(items["soto"], imgDowney);
+    // potencia de no hacer (Han) ↔ Lehrman
+    unir(items["han-potencia"], items["img-lehrman"]);
+    // potencia de no hacer (Han) ↔ la energía de la rabia (Han)
+    unir(items["han-potencia"], items["han-rabia"]);
+    // siempre conectados (Turkle) ↔ accidente (Virilio)
+    unir(notaDiane, items["virilio"]);
+    // afectos defectivos (Faure) ↔ melancolía y literatura (Soto)
+    connectSide(items["faure"], items["soto"]);
+    // «depresión» (en la cita de Hermsen) → afectos defectivos (Faure), que
+    // está justo encima: sale a la izquierda por el interlineado, sube por
+    // fuera de la tarjeta de Hermsen y entra a Faure por su borde inferior
+    {
+      const dep = document.getElementById("a-depresion"), r = worldRect(dep), pad = 4;
+      const her = items["hermsen"], fau = items["faure"];
+      const xL = +her.getAttribute("x") - 24;
+      const fauB = y(fau) + h(fau);
+      const yMid = (fauB + y(her)) / 2;
+      const xIn = +fau.getAttribute("x") + 120;
+      const ySale = r.y + r.h + pad;
+      connectVia(dep, null, [[r.x - pad, ySale], [xL, ySale], [xL, yMid], [xIn, yMid], [xIn, fauB]]);
+    }
+    // potencia de no hacer (Han) ↔ el domingo en el alma (Giannini)
+    connectSide(items["han-potencia"], notaDomingo);
+    // disponibilidad → «da en otro» (poder, Metafísica V 12): comparte el
+    // tronco superior con la línea anterior y baja por el hueco entre
+    // «eficiente» y «poder», entrando a la frase por la izquierda
+    const efi = items["eficiente"], pod = items["poder"];
+    const hueco = (+efi.getAttribute("x") + +efi.getAttribute("width") + +pod.getAttribute("x")) / 2;
+    connectOverTo(notaDisp, document.getElementById("p-da-en-otro"), tope - 60, hueco);
+    // la palabra más a la izquierda usa el carril más alto, así las líneas no se cruzan;
+    // las burbujas de una misma palabra comparten carril
+    const anclas = [...new Set(origenes.map(([, a]) => a))];
+    origenes.forEach(([, ancla], i) =>
+      connectAbove(document.getElementById(ancla), burbujas[i], 5 * (anclas.length - anclas.indexOf(ancla))));
+  }
+
+  conectar();
   center();
+  return { items, conectar };
 }
 
-montar();
+// el editor espera a que el diagrama esté montado
+window.diagrama = montar();

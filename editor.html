@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editor · Sentimientos defectivos</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="editor">
+<svg id="board" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g id="world"></g>
+</svg>
+
+<div id="barra">
+  <b>editor</b>
+  <button type="button" id="guardar" class="primario" disabled>Guardar</button>
+  <button type="button" id="deshacer" disabled>Deshacer</button>
+  <button type="button" id="automatica">Disposición automática</button>
+  <label><input type="checkbox" id="iman" checked> imán a la cuadrícula</label>
+  <span id="estado"></span>
+  <span id="ayuda">arrastrar un bloque para moverlo · arrastrar el fondo para desplazar · rueda = zoom · 0 = encuadrar · ⌘S = guardar · ⌘Z = deshacer · Alt = sin imán</span>
+</div>
+<div id="etiqueta"></div>
+
+<script src="js/lienzo.js"></script>
+<script src="js/display7.js"></script>
+<script src="js/markdown.js"></script>
+<script src="js/contenido.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

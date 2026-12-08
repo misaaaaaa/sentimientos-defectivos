@@ -66,9 +66,47 @@ html, body {
 }
 .nota cite i { font-style: italic; }
 .nota img { display: block; width: 100%; }
+.nota.con-num { position: relative; }
+/* imagen con una zona destacada encima (p. ej. el año en la portada de El capital) */
+.nota .marco { position: relative; }
+/* sobre el papel amarillento el resaltador no se nota: va un recuadro negro,
+   como el que marca las palabras de donde salen los conectores */
+/* resaltador amarillo sobre una imagen (multiplica, así se ve el texto debajo) */
+.nota .marca { position: absolute; background: #eecc62; mix-blend-mode: multiply; }
+/* zona invisible sobre una imagen, origen o destino de un conector */
+.nota .zona { position: absolute; }
+.nota .resalta { position: absolute; border: 2px solid #000; border-radius: 3px; box-sizing: border-box; }
+.nota .num {
+  position: absolute; top: -2px; left: -2px;
+  min-width: 34px; height: 34px; line-height: 34px;
+  background: #000; color: #fff; text-align: center;
+  font-weight: 700; font-size: 19px;
+}
+/* título junto al número, no debajo */
+.nota.con-num .titulo { margin-top: 0; padding-left: 30px; }
+.nota .pie { margin: 10px 0 0; font-size: 16px; text-align: center; }
+.nota.fuentes p:not(.titulo) { font-size: 15px; padding-left: 2em; text-indent: -2em; }
+/* subtítulos dentro de «fuentes» (bibliografía, imágenes) */
+.nota.fuentes .titulo ~ .titulo { font-size: 17px; margin-top: 22px; }
 
 .conector rect { fill: none; stroke: #000; stroke-width: 1.5; }
 .conector path { fill: none; stroke: #000; stroke-width: 1.5; }
 .conector circle { fill: #000; }
 
 .ancla { white-space: nowrap; }
+
+/* Negrita = destacado amarillo, como el de la etimología de «trabajo»
+   (color tomado de img/trabajo-etimologia.png). Se ve como resaltador, sin negrita.
+   No se aplica al número inicial de cada entrada de «fuentes». */
+.def b, .nota b {
+  font-weight: inherit;
+  background: #eecc62;
+  padding: 0 0.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.nota.fuentes p > b:first-child {
+  font-weight: 700;
+  background: none;
+  padding: 0;
+}
