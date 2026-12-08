@@ -1,0 +1,74 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+}
+#board {
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  /* cuadrícula de puntos tipo pizarra */
+  background-color: #fff;
+  background-image: radial-gradient(#ddd 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+#board.dragging { cursor: grabbing; }
+.seg.on  { fill: #ff1a1a; filter: url(#glow); }
+.seg.off { fill: #ff1a1a; opacity: 0.06; }
+
+/* Definición (texto dentro del lienzo, se mueve y escala con él) */
+.def {
+  font-family: "Lato", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #000;
+  font-size: 24px;
+  line-height: 1.4;
+  user-select: none;
+}
+.def > p:first-child { /* etimología */
+  font-family: "Gentium Book Plus", "Gentium Plus", Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  margin: 0 0 30px;
+}
+.def ol { margin: 0; padding-left: 58px; }
+.def li { margin-bottom: 30px; padding-left: 4px; }
+.def li::marker { font-size: 24px; }
+.def .linea { display: block; margin-top: 8px; }
+
+/* Cuadros de nota conectados */
+.nota {
+  font-family: "Lato", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  color: #000;
+  font-size: 19px;
+  line-height: 1.4;
+  background: #fff;
+  border: 2px solid #000;
+  padding: 20px 24px;
+  user-select: none;
+}
+.nota p { margin: 0 0 12px; }
+.nota .titulo { font-weight: 700; font-size: 21px; }
+.nota blockquote {
+  margin: 16px 0 0;
+  padding-left: 14px;
+  border-left: 3px solid #000;
+  font-style: italic;
+}
+.nota cite {
+  display: block;
+  margin-top: 8px;
+  font-style: normal;
+  font-size: 15px;
+  color: #444;
+}
+.nota cite i { font-style: italic; }
+.nota img { display: block; width: 100%; }
+
+.conector rect { fill: none; stroke: #000; stroke-width: 1.5; }
+.conector path { fill: none; stroke: #000; stroke-width: 1.5; }
+.conector circle { fill: #000; }
+
+.ancla { white-space: nowrap; }
