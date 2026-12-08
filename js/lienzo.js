@@ -71,7 +71,7 @@ function connect(fromEl, toBlock) {
   const y2 = +toBlock.getAttribute("y") + 36;
   const mx = (x1 + x2) / 2;
   svgEl("path", { d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -87,7 +87,7 @@ function connectToWord(fromEl, toEl) {
   const x2 = b.x - pad, y2 = b.y + b.h / 2;
   const mx = (x1 + x2) / 2;
   svgEl("path", { d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -105,7 +105,7 @@ function connectAbove(fromEl, toBlock, lane) {
   const xh = x2 - 140; // donde termina el carril y empieza la curva
   const mx = (xh + x2) / 2;
   svgEl("path", { d: `M ${x1} ${y1} V ${yl} H ${xh} C ${mx} ${yl}, ${mx} ${y2}, ${x2} ${y2}` }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -127,7 +127,7 @@ function connectLeft(fromEl, toBlock, yLane, gap = 40) {
   svgEl("path", { d: `M ${x1} ${y1} V ${yLane - r} Q ${x1} ${yLane} ${x1 - r} ${yLane}
                      H ${xl + r} Q ${xl} ${yLane} ${xl} ${yLane - r}
                      V ${y2 + r} Q ${xl} ${y2} ${xl + r} ${y2} H ${x2}` }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -150,7 +150,7 @@ function connectAround(fromEl, toBlock, yGap, xLeft, yTop, xRise) {
                      V ${yTop + r} Q ${xLeft} ${yTop} ${xLeft + r} ${yTop}
                      H ${xRise} C ${xRise + 40} ${yTop}, ${xRise + 40} ${yUp}, ${xRise + 80} ${yUp}
                      H ${x2 - 60} C ${x2 - 25} ${yUp}, ${x2 - 30} ${y2}, ${x2} ${y2}` }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -167,14 +167,14 @@ function connectBelow(fromEl, toBlock) {
     // el bloque está justo debajo: línea recta a su borde superior
     const y2 = +toBlock.getAttribute("y");
     svgEl("path", { d: `M ${x} ${y1} V ${y2}` }, g);
-    svgEl("circle", { cx: x, cy: y2, r: 4 }, g);
+    svgEl("circle", { cx: x, cy: y2, r: 6 }, g);
   } else {
     // el bloque está debajo pero corrido a un lado: baja hasta la altura de
     // su título y dobla hacia el borde más cercano
     const r = 12, y2 = +toBlock.getAttribute("y") + 36;
     const x2 = x < bx ? bx : bx + bw, s = Math.sign(x2 - x);
     svgEl("path", { d: `M ${x} ${y1} V ${y2 - r} Q ${x} ${y2} ${x + s*r} ${y2} H ${x2}` }, g);
-    svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+    svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   }
   return g;
 }
@@ -195,8 +195,8 @@ function connectBlocks(fromBlock, toBlock) {
   const my = (y1 + y2) / 2;
   svgEl("path", { d: x1 === x2 ? `M ${x1} ${y1} V ${y2}`
                                : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}` }, g);
-  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 6 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -213,7 +213,7 @@ function connectDown(fromEl, toBlock, yLane, xIn) {
   const s = Math.sign(xIn - x1) || 1;
   svgEl("path", { d: `M ${x1} ${y1} V ${yLane - r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
                      H ${xIn - s*r} Q ${xIn} ${yLane} ${xIn} ${yLane + r} V ${y2}` }, g);
-  svgEl("circle", { cx: xIn, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: xIn, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -234,7 +234,7 @@ function connectSteps(fromEl, toBlock, yA, xB, yC) {
                      H ${xB - s1*r} Q ${xB} ${yA} ${xB} ${yA + r}
                      V ${yC - r} Q ${xB} ${yC} ${xB + s2*r} ${yC}
                      H ${xD - s2*r} Q ${xD} ${yC} ${xD} ${yC + r} V ${y2}` }, g);
-  svgEl("circle", { cx: xD, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: xD, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -255,8 +255,8 @@ function connectSide(aBlock, bBlock) {
   const g = nuevoConector(aBlock, bBlock);
   svgEl("path", { d: y1 === y2 ? `M ${x1} ${y1} H ${x2}`
                                : `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}` }, g);
-  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 6 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -275,8 +275,8 @@ function connectOver(fromBlock, toBlock, yLane) {
   const g = nuevoConector(fromBlock, toBlock);
   svgEl("path", { d: `M ${x1} ${y1} V ${yLane + r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
                      H ${x2 - s*r} Q ${x2} ${yLane} ${x2} ${yLane + r} V ${y2}` }, g);
-  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
-  svgEl("circle", { cx: x2, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 6 }, g);
+  svgEl("circle", { cx: x2, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -297,7 +297,7 @@ function connectOverTo(fromBlock, toEl, yLane, xDown) {
   svgEl("path", { d: `M ${x1} ${y1} V ${yLane + r} Q ${x1} ${yLane} ${x1 + s*r} ${yLane}
                      H ${xDown - s*r} Q ${xDown} ${yLane} ${xDown} ${yLane + r}
                      V ${y2 - r} Q ${xDown} ${y2} ${xDown + r} ${y2} H ${x2}` }, g);
-  svgEl("circle", { cx: x1, cy: y1, r: 4 }, g);
+  svgEl("circle", { cx: x1, cy: y1, r: 6 }, g);
   return g;
 }
 
@@ -318,7 +318,7 @@ function connectWords(fromEl, toEl, xLane, yLane, xIn) {
   svgEl("path", { d: `M ${x1} ${y1} H ${xLane - s1*r} Q ${xLane} ${y1} ${xLane} ${y1 + sv*r}
                      V ${yLane - sv*r} Q ${xLane} ${yLane} ${xLane + s2*r} ${yLane}
                      H ${xIn - s2*r} Q ${xIn} ${yLane} ${xIn} ${yLane + r} V ${y2}` }, g);
-  svgEl("circle", { cx: xIn, cy: y2, r: 4 }, g);
+  svgEl("circle", { cx: xIn, cy: y2, r: 6 }, g);
   return g;
 }
 
@@ -337,7 +337,7 @@ function connectRoute(fromEl, toEl, pts) {
   P[1] = [P[1][0], P[0][1]]; // el primer tramo es horizontal, a la altura de la salida
   svgEl("path", { d: rutaRedondeada(P, r) }, g);
   const fin = P[P.length - 1];
-  svgEl("circle", { cx: fin[0], cy: fin[1], r: 4 }, g);
+  svgEl("circle", { cx: fin[0], cy: fin[1], r: 6 }, g);
   return g;
 }
 
@@ -356,7 +356,7 @@ function connectVia(fromEl, toEl, P, destino) {
   }
   svgEl("path", { d: rutaRedondeada(P) }, g);
   const fin = P[P.length - 1];
-  svgEl("circle", { cx: fin[0], cy: fin[1], r: 4 }, g);
+  svgEl("circle", { cx: fin[0], cy: fin[1], r: 6 }, g);
   return g;
 }
 
@@ -389,7 +389,7 @@ function connectPath(fromEl, toBlock, pts) {
   P[1] = [P[0][0], P[1][1]]; // el primer tramo es vertical, sobre la palabra
   svgEl("path", { d: rutaRedondeada(P) }, g);
   const fin = P[P.length - 1];
-  svgEl("circle", { cx: fin[0], cy: fin[1], r: 4 }, g);
+  svgEl("circle", { cx: fin[0], cy: fin[1], r: 6 }, g);
   return g;
 }
 
