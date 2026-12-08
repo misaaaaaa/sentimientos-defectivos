@@ -409,7 +409,10 @@ board.addEventListener("pointerup", () => { drag = null; board.classList.remove(
 
 board.addEventListener("wheel", e => {
   e.preventDefault();
-  const factor = Math.exp(-e.deltaY * 0.0015);
+  // deltaMode 1 = líneas (algunos ratones): pasar a píxeles
+  const d = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+  // pellizco en trackpad (llega con ctrlKey) da deltas pequeños: más sensible
+  const factor = Math.exp(-d * (e.ctrlKey ? 0.012 : 0.004));
   const k = Math.min(20, Math.max(0.05, view.k * factor));
   // zoom hacia el cursor
   view.x = e.clientX - (e.clientX - view.x) * (k / view.k);

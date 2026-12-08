@@ -216,19 +216,33 @@ async function montar() {
     // «ἐνέργεια» (definición) → «ἐνέργεια» en la nota de Young: entra a la
     // palabra por la izquierda (está al comienzo de su línea), así no comparte
     // la entrada del título con la línea que viene de «Física»
-    connectToWord(document.getElementById("griego"), document.getElementById("a-energeia-young"));
+    // Trazo ortogonal: sale a la derecha, sube por un carril paralelo al de
+    // «Física» (un poco más a la derecha, así no se cruzan) y entra a la palabra.
+    const p = palabra.getBBox();
+    {
+      const gr = document.getElementById("griego"), en = document.getElementById("a-energeia-young");
+      const a = worldRect(gr), b = worldRect(en), pad = 4;
+      const xSube = p.x + p.width + 20 + 32;   // 32 a la derecha del carril de «Física»
+      const yIn = b.y + b.h / 2;
+      connectVia(gr, null, [[a.x + a.w + pad, a.y + a.h / 2], [xSube, a.y + a.h / 2],
+        [xSube, yIn], [b.x - pad, yIn]]);
+    }
     // «enérgeia» → busto de Aristóteles
     connect(document.getElementById("griego"), items["img-aristoteles"]);
     // «Física» (acepción 2) → la misma nota: rodea la definición por la izquierda,
     // pasa entre la palabra central y la definición y entra al título por arriba
-    const p = palabra.getBBox();
     const defY = y(definicion);
     const fisica = worldRect(document.getElementById("a-fisica"));
-    connectAround(document.getElementById("a-fisica"), notaYoung,
-      fisica.y - 18,                       // hueco entre las acepciones 1 y 2
-      +definicion.getAttribute("x") - 20,  // a la izquierda de la definición
-      (p.y + p.height + defY) / 2,         // entre la palabra y la definición
-      p.x + p.width + 20);                 // ya pasada la palabra, puede subir
+    {
+      const yGap = fisica.y - 18;                       // hueco entre las acepciones 1 y 2
+      const xLeft = +definicion.getAttribute("x") - 20; // a la izquierda de la definición
+      const yTop = (p.y + p.height + defY) / 2;         // entre la palabra y la definición
+      const xRise = p.x + p.width + 20;                 // ya pasada la palabra, sube recto
+      const yTit = y(notaYoung) + 36;                   // altura del título
+      connectVia(document.getElementById("a-fisica"), null, [[fisica.x + 14, fisica.y - 4],
+        [fisica.x + 14, yGap], [xLeft, yGap], [xLeft, yTop], [xRise, yTop],
+        [xRise, yTit], [+notaYoung.getAttribute("x"), yTit]]);
+    }
     // física de la revolución industrial → leyes de la termodinámica (Thomson)
     connectBlocks(notaYoung, items["img-thomson"]);
     connectBelow(document.getElementById("a-trabajo"), imgTrabajo);
