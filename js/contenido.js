@@ -50,6 +50,11 @@ async function montar() {
     interruptor.querySelector(".interruptor").setAttribute("aria-checked", encendido);
     if (!encendido) destacar(null); // apagado, nada queda destacado
   };
+  // en el teléfono no hay interruptor: todo se ve desde el comienzo
+  if (esMovil) {
+    board.classList.remove("apagado");
+    interruptor.remove();
+  }
 
   /* ---------- Nota: ¿quién usó «energía» primero? ---------- */
   const notaYoung = nota("young-bernoulli", 620, 20, 440);

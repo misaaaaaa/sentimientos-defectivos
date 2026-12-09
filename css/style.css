@@ -4,10 +4,20 @@ html, body {
   overflow: hidden;
   background: #000;
   color: #fff;
+  /* teléfono: sin rebote del navegador, sin menú al mantener presionado,
+     sin destello gris al tocar y sin seleccionar texto por accidente */
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 #board {
   width: 100vw;
   height: 100vh;
+  height: 100dvh; /* en el teléfono, el alto visible real (sin la barra del navegador) */
   display: block;
   cursor: grab;
   touch-action: none;
