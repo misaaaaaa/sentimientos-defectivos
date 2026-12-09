@@ -277,8 +277,6 @@ async function montar() {
       connectVia(gr, null, [[a.x + a.w + pad, a.y + a.h / 2], [xSube, a.y + a.h / 2],
         [xSube, yIn], [b.x - pad, yIn]], en);
     }
-    // «enérgeia» → busto de Aristóteles
-    connect(document.getElementById("griego"), items["img-aristoteles"]);
     // «Física» (acepción 2) → la misma nota: rodea la definición por la izquierda,
     // pasa entre la palabra central y la definición y entra al título por arriba
     const defY = y(definicion);
@@ -470,11 +468,60 @@ async function montar() {
     const efi = items["eficiente"], pod = items["poder"];
     const hueco = (+efi.getAttribute("x") + +efi.getAttribute("width") + +pod.getAttribute("x")) / 2;
     connectOverTo(notaDisp, document.getElementById("p-da-en-otro"), tope - 60, hueco);
-    // la palabra más a la izquierda usa el carril más alto, así las líneas no se cruzan;
-    // las burbujas de una misma palabra comparten carril
-    const anclas = [...new Set(origenes.map(([, a]) => a))];
-    origenes.forEach(([, ancla], i) =>
-      connectAbove(document.getElementById(ancla), burbujas[i], 5 * (anclas.length - anclas.indexOf(ancla))));
+    /* Acepción 1 y «enérgeia» → fichas de Aristóteles, en trazos ortogonales.
+       Cerca de las palabras: eficacia y poder corren por el hueco sobre la
+       acepción 1 y virtud y obrar por el hueco bajo ella (la palabra de más a
+       la izquierda, más lejos del texto, así no se cruzan). Pasada la
+       definición los cinco carriles se separan parejos; de arriba abajo:
+       eficiente, poder, busto, obrar, virtud. Las fichas de arriba (eficiente,
+       poder) se entran por abajo, el busto por arriba, virtud por la izquierda,
+       y «obrar» baja entre virtud y el busto por un tronco común que se
+       reparte entre prâxis, érgon y poíēsis. «enérgeia» sale por la derecha
+       (junto a la línea a la nota de Young) y baja a su carril cruzando solo
+       los de eficiente y poder. */
+    {
+      const caja = n => { const b = items[n];
+        return { x: +b.getAttribute("x"), y: +b.getAttribute("y"),
+                 r: +b.getAttribute("x") + +b.getAttribute("width"),
+                 b: +b.getAttribute("y") + +b.getAttribute("height"), el: b }; };
+      const el = id => document.getElementById(id);
+      const pad = 4;
+      const efi = caja("eficiente"), pod = caja("poder"), vir = caja("virtud");
+      const erg = caja("ergon"), pra = caja("praxis"), poi = caja("poiesis");
+      const bus = caja("img-aristoteles"), def = caja("definicion");
+      const rE = worldRect(el("a-eficacia")), rP = worldRect(el("a-poder")),
+            rV = worldRect(el("a-virtud")), rO = worldRect(el("a-obrar"));
+      const y1 = rE.y - pad, y2 = rE.y + rE.h + pad; // bordes de los recuadros
+      // carriles finales, parejos entre el de eficiente y el de virtud
+      const yE = y1 - 16, yV = y2 + 16, s = (yV - yE) / 4;
+      const yP = yE + s, yG = yE + 2 * s, yO = yE + 3 * s;
+      const XF = def.r + 30; // donde se separan
+      const cx = r => r.x + r.w / 2;
+      // eficiente y poder: por abajo
+      connectVia(el("a-eficacia"), null, [[cx(rE), y1], [cx(rE), yE],
+        [efi.x + 40, yE], [efi.x + 40, efi.b]], efi.el);
+      connectVia(el("a-poder"), null, [[cx(rP), y1], [cx(rP), y1 - 8], [XF, y1 - 8],
+        [XF, yP], [pod.x + 40, yP], [pod.x + 40, pod.b]], pod.el);
+      // virtud: por la izquierda, a la altura del título
+      connectVia(el("a-virtud"), null, [[cx(rV), y2], [cx(rV), yV],
+        [vir.x - 30, yV], [vir.x - 30, vir.y + 36], [vir.x, vir.y + 36]], vir.el);
+      // obrar: baja entre virtud y el busto hasta el hueco sobre prâxis y se reparte
+      const xTronco = (vir.r + bus.x) / 2;
+      const yReparto = (Math.max(bus.b, vir.b) + pra.y) / 2;
+      const xBifurca = (bus.r + erg.x) / 2; // entre el busto y érgon/poíēsis
+      const tronco = [[cx(rO), y2], [cx(rO), y2 + 8], [XF, y2 + 8], [XF, yO],
+        [xTronco, yO], [xTronco, yReparto]];
+      connectVia(el("a-obrar"), null, [...tronco, [pra.x - 40, yReparto],
+        [pra.x - 40, pra.y + 36], [pra.x, pra.y + 36]], pra.el);
+      connectVia(el("a-obrar"), null, [...tronco, [xBifurca, yReparto],
+        [xBifurca, erg.y + 36], [erg.x, erg.y + 36]], erg.el);
+      connectVia(el("a-obrar"), null, [...tronco, [xBifurca, yReparto],
+        [xBifurca, poi.y + 36], [poi.x, poi.y + 36]], poi.el);
+      // «enérgeia» → busto: entra por arriba
+      const g = worldRect(el("griego")), yMed = g.y + g.h / 2;
+      connectVia(el("griego"), null, [[g.x + g.w + pad, yMed], [XF + 40, yMed],
+        [XF + 40, yG], [bus.x + 60, yG], [bus.x + 60, bus.y]], bus.el);
+    }
     redestacar();
   }
 
