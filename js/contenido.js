@@ -12,6 +12,24 @@ function leerPosiciones(md) {
   try { return JSON.parse(m[1]); } catch { return {}; }
 }
 
+/* Zonas, marcas y recuadros sobre una imagen: vienen con left/top/width/height
+   en % de la imagen, pero Safari dibuja fuera de lugar lo que va con position
+   dentro del lienzo. Se apilan en una grilla (ver .marco en style.css) y aquí
+   se pasan a márgenes y tamaños en píxeles. El ancho de la tarjeta no cambia
+   con el zoom, así que los píxeles valen siempre. */
+function sinPosicion() {
+  for (const marco of world.querySelectorAll(".marco")) {
+    const img = marco.querySelector("img");
+    const W = img.offsetWidth, H = img.offsetHeight;
+    for (const s of marco.querySelectorAll(":scope > span")) {
+      const pct = v => (parseFloat(v) || 0) / 100;
+      const { left, top, width, height } = s.style;
+      s.style.cssText = `margin-left:${pct(left) * W}px; margin-top:${pct(top) * H}px;` +
+                        `width:${pct(width) * W}px; height:${pct(height) * H}px`;
+    }
+  }
+}
+
 async function montar() {
   let md;
   try {
@@ -158,6 +176,7 @@ async function montar() {
   // medir cuando las fuentes e imágenes ya cargaron
   await document.fonts.ready;
   await Promise.all([...world.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
+  sinPosicion();
   center(); // vista válida antes de medir
   world.querySelectorAll("foreignObject").forEach(fitHeight);
   biblio.setAttribute("width", biblio.querySelector(".biblio").offsetWidth + 4);
