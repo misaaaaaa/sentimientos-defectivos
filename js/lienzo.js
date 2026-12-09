@@ -402,7 +402,11 @@ function apply() {
 
 // encuadra en pantalla un rectángulo del lienzo {x, y, width, height}
 function encuadrar(b, pad = 40, kMax = 1.5) {
-  const k = Math.min(kMax, (innerWidth - 2*pad) / b.width, (innerHeight - 2*pad) / b.height);
+  // en pantallas chicas el margen fijo se comía la pantalla: con innerHeight
+  // menor que 2*pad la escala salía negativa y el lienzo se veía invertido.
+  // El margen se limita a una fracción de la pantalla y la escala nunca baja de 0.02
+  const px = Math.min(pad, innerWidth * 0.06), py = Math.min(pad, innerHeight * 0.06);
+  const k = Math.max(0.02, Math.min(kMax, (innerWidth - 2*px) / b.width, (innerHeight - 2*py) / b.height));
   view = {
     k,
     x: innerWidth / 2 - (b.x + b.width / 2) * k,
@@ -489,25 +493,73 @@ function clicEn(target) {
   destacar(igual ? null : sel);
 }
 
-let drag = null;
+/* Arrastrar con un dedo (o el mouse) y pellizcar con dos para hacer zoom.
+   Antes cada dedo movía el lienzo por su cuenta y la vista saltaba. */
+const punteros = new Map(); // pointerId → {x, y}
+let drag = null;   // un solo puntero
+let pinza = null;  // dos punteros
+let navegado = false; // el usuario ya movió la vista (ver «resize»)
+
+function empezarArrastre(x, y, target) {
+  drag = { x: x - view.x, y: y - view.y, x0: x, y0: y, target, movio: false };
+}
+function empezarPinza() {
+  const [a, b] = [...punteros.values()];
+  pinza = {
+    d: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+    cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2,
+    v: { ...view },
+  };
+}
+
 board.addEventListener("pointerdown", e => {
-  drag = { x: e.clientX - view.x, y: e.clientY - view.y,
-           x0: e.clientX, y0: e.clientY, target: e.target };
-  board.classList.add("dragging");
+  punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
   board.setPointerCapture(e.pointerId);
+  board.classList.add("dragging");
+  if (punteros.size === 1) empezarArrastre(e.clientX, e.clientY, e.target);
+  else if (punteros.size === 2) { drag = null; empezarPinza(); }
 });
 board.addEventListener("pointermove", e => {
-  if (!drag) return;
-  view.x = e.clientX - drag.x;
-  view.y = e.clientY - drag.y;
-  apply();
+  if (!punteros.has(e.pointerId)) return;
+  punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinza && punteros.size >= 2) {
+    const [a, b] = [...punteros.values()];
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const k = Math.min(20, Math.max(0.02, pinza.v.k * d / pinza.d));
+    // el punto del lienzo que estaba bajo el centro de los dedos sigue bajo ellos
+    view.k = k;
+    view.x = cx - (pinza.cx - pinza.v.x) * (k / pinza.v.k);
+    view.y = cy - (pinza.cy - pinza.v.y) * (k / pinza.v.k);
+    navegado = true;
+    apply();
+  } else if (drag) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) >= 8) drag.movio = true;
+    if (!drag.movio) return; // tolerancia: un toque con el dedo siempre se mueve un poco
+    view.x = e.clientX - drag.x;
+    view.y = e.clientY - drag.y;
+    navegado = true;
+    apply();
+  }
 });
-board.addEventListener("pointerup", e => {
-  // si casi no se movió, es un clic
-  if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) clicEn(drag.target);
-  drag = null;
-  board.classList.remove("dragging");
-});
+function soltar(e) {
+  if (!punteros.has(e.pointerId)) return;
+  punteros.delete(e.pointerId);
+  // si casi no se movió, es un clic (no después de una pinza)
+  if (e.type === "pointerup" && drag && !drag.movio && !pinza) clicEn(drag.target);
+  if (punteros.size === 1) {
+    // queda un dedo tras pellizcar: sigue arrastrando desde donde está, sin clic
+    pinza = null;
+    const [p] = [...punteros.values()];
+    empezarArrastre(p.x, p.y, null);
+    drag.movio = true;
+  } else if (punteros.size === 0) {
+    drag = null; pinza = null;
+    board.classList.remove("dragging");
+  }
+}
+board.addEventListener("pointerup", soltar);
+board.addEventListener("pointercancel", soltar);
 
 board.addEventListener("wheel", e => {
   e.preventDefault();
@@ -520,12 +572,26 @@ board.addEventListener("wheel", e => {
   view.x = e.clientX - (e.clientX - view.x) * (k / view.k);
   view.y = e.clientY - (e.clientY - view.y) * (k / view.k);
   view.k = k;
+  navegado = true;
   apply();
 }, { passive: false });
 
 // tecla 0 = encuadrar todo; tecla 1 = volver a la vista inicial
 addEventListener("keydown", e => {
-  if (e.key === "0") center();
-  if (e.key === "1") inicio();
+  if (e.key === "0") { center(); navegado = true; }
+  if (e.key === "1") { inicio(); navegado = false; }
 });
-addEventListener("resize", inicio);
+/* En el teléfono «resize» llega cada vez que la barra del navegador aparece o
+   se esconde (al arrastrar). Antes eso devolvía la vista al inicio en plena
+   navegación. Ahora: si el usuario no ha navegado, se vuelve a encuadrar;
+   si ya navegó, se mantiene el mismo punto del lienzo en el centro. */
+let tamano = { w: innerWidth, h: innerHeight };
+addEventListener("resize", () => {
+  if (!navegado) inicio();
+  else {
+    view.x += (innerWidth - tamano.w) / 2;
+    view.y += (innerHeight - tamano.h) / 2;
+    apply();
+  }
+  tamano = { w: innerWidth, h: innerHeight };
+});
