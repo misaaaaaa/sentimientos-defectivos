@@ -3,6 +3,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const world = document.getElementById("world");
 const board = document.getElementById("board");
 
+/* Teléfono o tableta (pantalla táctil sin mouse) o ventana angosta: el lienzo
+   va todo encendido y sin interruptor, para recorrerlo como un mapa */
+const esMovil = matchMedia("(hover: none) and (pointer: coarse)").matches || innerWidth <= 700;
+
 /* Bloque de HTML dentro del lienzo (se mueve y escala con él).
    Si no se da height, se ajusta solo a la altura del contenido. */
 function makeHTMLBlock(html, x, y, width, height) {
