@@ -469,6 +469,9 @@ function redestacar() {
 
 function clicEn(target) {
   if (target._el) target = target._el;
+  // elementos con una acción propia al hacer clic («bibliografía», el interruptor)
+  const accion = target.closest?.(".accion");
+  if (accion?._accion) return accion._accion();
   const g = target.closest?.(".conector");
   let sel = null;
   if (g) sel = { conector: g };

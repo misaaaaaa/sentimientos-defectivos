@@ -34,6 +34,22 @@ async function montar() {
 
   /* ---------- Definición de la RAE ---------- */
   const definicion = nota("definicion", -470, 120, 940, "def");
+  definicion.classList.add("siempre");
+
+  /* ---------- Interruptor a la derecha de la palabra ----------
+     Al abrir la página solo se ven la palabra y la definición; «on» muestra
+     las líneas y las fichas (ver #board.apagado en style.css) */
+  const interruptor = makeHTMLBlock(
+    `<div class="interruptor accion" role="switch" aria-checked="false" aria-label="Mostrar líneas y fichas">` +
+    `<span class="perilla"></span><span class="etq"></span></div>`, 0, 0, 140);
+  interruptor.classList.add("siempre");
+  // en el editor el lienzo parte encendido (sin la clase «apagado»)
+  interruptor.querySelector(".interruptor").setAttribute("aria-checked", !board.classList.contains("apagado"));
+  interruptor.querySelector(".interruptor")._accion = () => {
+    const encendido = board.classList.toggle("apagado") === false;
+    interruptor.querySelector(".interruptor").setAttribute("aria-checked", encendido);
+    if (!encendido) destacar(null); // apagado, nada queda destacado
+  };
 
   /* ---------- Nota: ¿quién usó «energía» primero? ---------- */
   const notaYoung = nota("young-bernoulli", 620, 20, 440);
@@ -75,7 +91,21 @@ async function montar() {
     `<span id="a-santa-luisa" class="zona" style="left:30%; top:9.6%; width:17.3%; height:2.6%"></span></div></div>`,
     -350, 0, 700);
   imagen("img-accidentes", "img/accidentes-wikipedia.png", "Wikipedia, Anexo:Accidentes ferroviarios en Chile", 3);
-  nota("fuentes-trabajo", -350, 0, 700, "nota fuentes");
+  // «fuentes» no va en el lienzo: queda solo la palabra «bibliografía» en la
+  // esquina inferior derecha (ver conectar()) y al hacer clic se abre encima
+  const biblio = makeHTMLBlock(`<span class="biblio accion">bibliografía</span>`, 0, 0, 400);
+  const overlay = document.createElement("div");
+  overlay.id = "overlay-biblio";
+  overlay.hidden = true;
+  overlay.innerHTML = `<div class="nota fuentes"><button class="cerrar" aria-label="Cerrar">×</button>` +
+    `${bloques["fuentes-trabajo"]}</div>`;
+  document.body.appendChild(overlay);
+  const cerrarOverlay = () => { overlay.hidden = true; };
+  biblio.querySelector(".biblio")._accion = () => { overlay.hidden = false; overlay.scrollTop = 0; };
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay || e.target.closest(".cerrar")) cerrarOverlay();
+  });
+  addEventListener("keydown", e => { if (e.key === "Escape") cerrarOverlay(); });
   // portada de El capital: a la derecha de lo ferroviario en Chile
   // (el año 1867 de la portada va destacado con un recuadro; ver .resalta en style.css)
   const imgCapital = items["img-capital"] = makeHTMLBlock(
@@ -100,7 +130,7 @@ async function montar() {
     `<span class="marca" style="left:3%; top:46%; width:46.6%; height:3.7%"></span>` +
     `<span class="marca" style="left:3%; top:49.9%; width:14%; height:3.7%"></span></div></div>`,
     0, 0, 700);
-  const bajo = ["img-trabajo", "img-lehrman", "img-thomson", "img-tren", "virilio", "img-taltal", "img-accidentes", "fuentes-trabajo"]
+  const bajo = ["img-trabajo", "img-lehrman", "img-thomson", "img-tren", "virilio", "img-taltal", "img-accidentes"]
     .map(n => items[n]);
 
   /* ---------- Burbujas de la acepción 1: cada una sale de su palabra ----------
@@ -125,6 +155,14 @@ async function montar() {
   await Promise.all([...world.querySelectorAll("img")].map(i => i.decode().catch(() => {})));
   center(); // vista válida antes de medir
   world.querySelectorAll("foreignObject").forEach(fitHeight);
+  biblio.setAttribute("width", biblio.querySelector(".biblio").offsetWidth + 4);
+  {
+    // a la derecha de la palabra, pasados los carriles verticales de «Física»
+    // y «ἐνέργεια» (que suben justo a su derecha), centrado en su altura
+    const p = palabra.getBBox();
+    interruptor.setAttribute("x", p.x + p.width + 100);
+    interruptor.setAttribute("y", p.y + p.height / 2 - +interruptor.getAttribute("height") / 2);
+  }
 
   /* ---------- Disposición automática ---------- */
   const y = el => +el.getAttribute("y");
@@ -217,6 +255,14 @@ async function montar() {
   /* ---------- Conectores (se pueden redibujar si se mueven los bloques) ---------- */
   function conectar() {
     world.querySelectorAll(".conector").forEach(g => g.remove());
+    // «bibliografía» en la esquina: su borde derecho no pasa del de la tarjeta
+    // de Britannica (dinamita) ni su borde inferior del de los accidentes
+    // ferroviarios en Chile
+    {
+      const brit = imgBritannica, acc = items["img-accidentes"];
+      biblio.setAttribute("x", +brit.getAttribute("x") + +brit.getAttribute("width") - +biblio.getAttribute("width"));
+      biblio.setAttribute("y", y(acc) + h(acc) - h(biblio));
+    }
     // «ἐνέργεια» (definición) → «ἐνέργεια» en la nota de Young: entra a la
     // palabra por la izquierda (está al comienzo de su línea), así no comparte
     // la entrada del título con la línea que viene de «Física»
